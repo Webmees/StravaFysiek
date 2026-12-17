@@ -200,10 +200,10 @@
         </div>
       </section>
       <section class="tv-card" id="c-recent" data-embeddable>
-        <div class="tv-card-head"><h3>Laatste activiteiten</h3></div>
+        <div class="tv-card-head"><h3>Laatste fietsritten</h3></div>
         <div class="tv-scroll">
           <table data-source="recent" data-row-key="id">
-            <thead><tr><th data-field="naam">Activiteit</th><th data-field="datum">Datum</th><th data-field="km">Km</th><th data-field="minuten">Minuten</th><th data-field="snelheid">Km/u</th><th data-field="effort">Effort</th></tr></thead>
+            <thead><tr><th data-field="naam">Rit</th><th data-field="datum">Datum</th><th data-field="km">Km</th><th data-field="minuten">Minuten</th><th data-field="snelheid">Km/u</th><th data-field="effort">Effort</th></tr></thead>
             <tbody data-draw="recent"></tbody>
           </table>
         </div>
@@ -324,8 +324,8 @@ dash.calc('power', {title: 'Vermogensrecords', description: 'Records per fiets, 
     }
   return rows;
 }});
-dash.calc('recent', {title: 'Laatste activiteiten', description: 'De tien nieuwste activiteiten.', inputs: ['acts'], fn: (acts) =>
-  [...acts].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
+dash.calc('recent', {title: 'Laatste fietsritten', description: 'De tien nieuwste fietsritten (alle soorten ritten, ook gravel en binnen).', inputs: ['acts'], fn: (acts) =>
+  acts.filter(a => /Ride$/.test(a.sport)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
 });
 
 dash.calc('weken', {title: 'Uren en hoogtemeters per week', description: 'Twaalf blokken van 7 dagen tot en met vandaag. Uren van alle trainingen, hoogtemeters van alle ritten.', inputs: ['acts'], fn: (acts) => {

@@ -243,11 +243,11 @@
         </div>
       </div>
       <div class="ap-panel" id="c-recent" data-embeddable>
-        <h3>Laatste activiteiten</h3>
+        <h3>Laatste fietsritten</h3>
         <p class="ap-muted">Klik op een kolomkop om te sorteren.</p>
         <div class="ap-scroll">
           <table data-source="recent" data-row-key="id">
-            <thead><tr><th data-field="naam"><button type="button" class="ap-sort" data-sort="naam">Activiteit</button></th><th data-field="datum"><button type="button" class="ap-sort" data-sort="datum">Datum</button></th><th data-field="km"><button type="button" class="ap-sort" data-sort="km">Km</button></th><th data-field="minuten"><button type="button" class="ap-sort" data-sort="minuten">Minuten</button></th><th data-field="snelheid"><button type="button" class="ap-sort" data-sort="snelheid">Km/u</button></th><th data-field="effort"><button type="button" class="ap-sort" data-sort="effort">Effort</button></th></tr></thead>
+            <thead><tr><th data-field="naam"><button type="button" class="ap-sort" data-sort="naam">Rit</button></th><th data-field="datum"><button type="button" class="ap-sort" data-sort="datum">Datum</button></th><th data-field="km"><button type="button" class="ap-sort" data-sort="km">Km</button></th><th data-field="minuten"><button type="button" class="ap-sort" data-sort="minuten">Minuten</button></th><th data-field="snelheid"><button type="button" class="ap-sort" data-sort="snelheid">Km/u</button></th><th data-field="effort"><button type="button" class="ap-sort" data-sort="effort">Effort</button></th></tr></thead>
             <tbody data-draw="recent"></tbody>
           </table>
         </div>
@@ -368,8 +368,8 @@ dash.calc('power', {title: 'Vermogensrecords', description: 'Records per fiets, 
     }
   return rows;
 }});
-dash.calc('recent', {title: 'Laatste activiteiten', description: 'De tien nieuwste activiteiten.', inputs: ['acts'], fn: (acts) =>
-  [...acts].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
+dash.calc('recent', {title: 'Laatste fietsritten', description: 'De tien nieuwste fietsritten (alle soorten ritten, ook gravel en binnen).', inputs: ['acts'], fn: (acts) =>
+  acts.filter(a => /Ride$/.test(a.sport)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
 });
 
 dash.calc('weken', {title: 'Uren en hoogtemeters per week', description: 'Twaalf blokken van 7 dagen tot en met vandaag. Uren van alle trainingen, hoogtemeters van alle ritten.', inputs: ['acts'], fn: (acts) => {
