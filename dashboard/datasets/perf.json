@@ -1,0 +1,13 @@
+{
+  "title": "Strava-hartslag en vermogen",
+  "description": "Gemiddeld vermogen en hartslag van je laatste 40 ritten.",
+  "source": {
+    "kind": "call",
+    "connector": "Strava",
+    "tool": "list_activities",
+    "args": {
+      "first": 100,
+      "use_preferred_units": true
+    }
+  }
+}
