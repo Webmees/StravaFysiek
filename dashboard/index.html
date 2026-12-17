@@ -98,6 +98,18 @@
 .ap-details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
 .ap-details p{margin-top:var(--cds-gap-sm);max-width:72ch}
 .ap-ledger-klim{border-top:none}
+@media (max-width:600px){
+  #c-recent table,#c-recent thead,#c-recent tbody{display:block;width:100%}
+  #c-recent thead tr{display:flex;flex-wrap:wrap;column-gap:14px;border-bottom:1px solid var(--color-fg)}
+  #c-recent thead th{display:block;padding:2px 0;border:0}
+  #c-recent tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;padding:10px 0;border-bottom:1px solid var(--ap-line)}
+  #c-recent tbody td{display:block;padding:0;border:0;text-align:left;font-size:var(--ap-small)}
+  #c-recent tbody td:first-child{flex:0 0 100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--cds-font-size-body)}
+  #c-recent tbody td:nth-child(3)::after{content:' km'}
+  #c-recent tbody td:nth-child(4)::after{content:' min'}
+  #c-recent tbody td:nth-child(5)::after{content:' km/u'}
+  #c-recent tbody td:nth-child(6)::before{content:'effort '}
+}
 </style>
 <div class="ap">
   <header class="ap-hero" id="hero">
