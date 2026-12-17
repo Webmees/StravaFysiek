@@ -55,6 +55,8 @@
 .tv-chart svg:focus{outline:none}
 .tv-chart svg:focus-visible{outline:2px solid var(--color-fg);outline-offset:4px;border-radius:4px}
 .tv .tick text{fill:var(--tv-soft)}
+.tv-pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--cds-gap-lg)}
+.tv-pw > div{display:flex;flex-direction:column;gap:var(--cds-gap-xs);min-width:0}
 </style>
 <div class="tv">
   <header class="tv-head">
@@ -190,20 +192,25 @@
       <section class="tv-card" id="c-power" data-embeddable>
         <div class="tv-card-head">
           <h3>Beste vermogen per jaar (watt)</h3>
-          <p class="tv-muted">Records uit Strava voor weg- en gravelritten, los van de gekozen periode.</p>
+          <p class="tv-muted">Records uit Strava per duur, los van de gekozen periode. Elke staaf is een jaar; tik op een groep voor de waarden.</p>
         </div>
-        <div class="tv-scroll">
-          <table data-source="power" data-row-key="key">
-            <thead><tr><th data-field="key">Fiets en duur</th><th data-field="y2024">2024</th><th data-field="y2025">2025</th><th data-field="y2026">2026</th></tr></thead>
-            <tbody data-draw="power"></tbody>
-          </table>
+        <div class="tv-legend" data-draw="legpw">—</div>
+        <div class="tv-pw">
+          <div id="c-power-weg" data-embeddable>
+            <h3>Weg</h3>
+            <div class="tv-chart" data-draw="pw-Ride" data-source="best">—</div>
+          </div>
+          <div id="c-power-gravel" data-embeddable>
+            <h3>Gravel</h3>
+            <div class="tv-chart" data-draw="pw-GravelRide" data-source="best">—</div>
+          </div>
         </div>
       </section>
       <section class="tv-card" id="c-recent" data-embeddable>
-        <div class="tv-card-head"><h3>Laatste activiteiten</h3></div>
+        <div class="tv-card-head"><h3>Laatste fietsritten</h3></div>
         <div class="tv-scroll">
           <table data-source="recent" data-row-key="id">
-            <thead><tr><th data-field="naam">Activiteit</th><th data-field="datum">Datum</th><th data-field="km">Km</th><th data-field="minuten">Minuten</th><th data-field="snelheid">Km/u</th><th data-field="effort">Effort</th></tr></thead>
+            <thead><tr><th data-field="naam">Rit</th><th data-field="datum">Datum</th><th data-field="km">Km</th><th data-field="minuten">Minuten</th><th data-field="snelheid">Km/u</th><th data-field="effort">Effort</th></tr></thead>
             <tbody data-draw="recent"></tbody>
           </table>
         </div>
@@ -315,17 +322,8 @@ dash.calc('speed', {title: 'Snelheid op de weg', description: 'Totale afstand ge
   acts.filter(a => a.sport === 'Ride' && a.seconden > 0 && a.km > 0).forEach(a => { const k = a.datum.slice(0, 7), r = m.get(k) || {km: 0, s: 0, n: 0}; r.km += a.km; r.s += a.seconden; r.n++; m.set(k, r); });
   return [...m].sort().map(([maand, r]) => ({maand, snelheid: +(r.km / r.s * 3600).toFixed(1), ritten: r.n}));
 }});
-dash.calc('power', {title: 'Vermogensrecords', description: 'Records per fiets, duur en jaar.', inputs: ['best'], fn: (best) => {
-  const rows = [];
-  for (const [sport, label] of [['Ride', 'Weg'], ['GravelRide', 'Gravel']])
-    for (const [type, dur] of [['GreatestPower1min', '1 min'], ['GreatestPower5min', '5 min'], ['GreatestPower20min', '20 min'], ['GreatestPower1hr', '1 uur']]) {
-      const get = y => { const e = best.find(b => b.sport === sport && b.type === type && b.jaar === y); return e ? e.watt : null; };
-      rows.push({key: label + ' ' + dur, y2024: get(2024), y2025: get(2025), y2026: get(2026)});
-    }
-  return rows;
-}});
-dash.calc('recent', {title: 'Laatste activiteiten', description: 'De tien nieuwste activiteiten.', inputs: ['acts'], fn: (acts) =>
-  [...acts].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
+dash.calc('recent', {title: 'Laatste fietsritten', description: 'De tien nieuwste fietsritten (alle soorten ritten, ook gravel en binnen).', inputs: ['acts'], fn: (acts) =>
+  acts.filter(a => /Ride$/.test(a.sport)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
 });
 
 dash.calc('weken', {title: 'Uren en hoogtemeters per week', description: 'Twaalf blokken van 7 dagen tot en met vandaag. Uren van alle trainingen, hoogtemeters van alle ritten.', inputs: ['acts'], fn: (acts) => {
@@ -571,7 +569,30 @@ function body(el, id, keys, cols) {
   if (s.status !== 'ok') { const td = el.insertRow().insertCell(); td.colSpan = cols; td.textContent = s.status === 'error' ? 'Kon niet laden' : '—'; return; }
   s.data.forEach(r => { const tr = el.insertRow(); tr.dataset.key = r[keys[0]]; keys.slice(cols === keys.length ? 0 : 1).forEach(k => { tr.insertCell().textContent = r[k] == null ? '—' : String(r[k]); }); });
 }
-dash.draw('power', el => body(el, 'power', ['key', 'y2024', 'y2025', 'y2026'], 4));
+const PW_DUR = [['GreatestPower1min', '1 min'], ['GreatestPower5min', '5 min'], ['GreatestPower20min', '20 min'], ['GreatestPower1hr', '1 uur']], PW_YEARS = [2024, 2025, 2026];
+const pwColor = yr => dash.colors[PW_YEARS.indexOf(yr) % dash.colors.length];
+dash.draw('legpw', el => { const s = dash.data('best'); if (s.status !== 'ok') { el.textContent = '—'; return; } legend(el, PW_YEARS.filter(y => s.data.some(r => r.jaar === y)).map(y => [String(y), pwColor(y)])); });
+for (const [sport, label] of [['Ride', 'weg'], ['GravelRide', 'gravel']]) {
+  dash.draw('pw-' + sport, el => {
+    const d = state(el, 'best'); if (!d) return;
+    const rows = d.filter(r => r.sport === sport && r.watt != null).map(r => ({...r, watt: +r.watt}));
+    if (!rows.length) { el.textContent = 'Geen records gevonden.'; return; }
+    const f = frame(el, 'Staafgrafiek van het beste vermogen per duur en per jaar, ' + label), {svg, w, h, m} = f; m.t = 20;
+    const years = PW_YEARS.filter(y => rows.some(r => r.jaar === y));
+    const x0 = d3.scaleBand(PW_DUR.map(p => p[1]), [m.l, w - m.r]).paddingInner(.25);
+    const x1 = d3.scaleBand(years, [0, x0.bandwidth()]).padding(.12);
+    const y = d3.scaleLinear([0, d3.max(rows, r => r.watt) || 1], [h - m.b, m.t]).nice();
+    axes(f, x0, y);
+    const cells = PW_DUR.flatMap(([t, l]) => years.map(yr => { const r = rows.find(q => q.type === t && q.jaar === yr); return {dur: l, jaar: yr, watt: r ? r.watt : null}; })).filter(c => c.watt != null);
+    svg.selectAll('rect.pw').data(cells).join('rect').attr('class', 'pw').attr('rx', 2)
+      .attr('x', c => x0(c.dur) + x1(c.jaar)).attr('width', x1.bandwidth()).attr('y', c => y(c.watt)).attr('height', c => y(0) - y(c.watt)).style('fill', c => pwColor(c.jaar));
+    if (x1.bandwidth() >= 26) svg.selectAll('text.pwv').data(cells).join('text').attr('class', 'pwv').attr('text-anchor', 'middle')
+      .attr('x', c => x0(c.dur) + x1(c.jaar) + x1.bandwidth() / 2).attr('y', c => y(c.watt) - 4).text(c => num(c.watt));
+    hover(f, px => { const k = Math.max(0, Math.min(PW_DUR.length - 1, Math.floor((px - x0.range()[0]) / x0.step()))), dur = PW_DUR[k][1];
+      f.show(px, [label[0].toUpperCase() + label.slice(1) + ', ' + dur, ...years.map(yr => { const c = cells.find(q => q.dur === dur && q.jaar === yr); return yr + ': ' + (c ? num(c.watt) + ' W' : 'geen record'); })]); },
+      PW_DUR.map(p => x0(p[1]) + x0.bandwidth() / 2));
+  });
+}
 dash.draw('recent', el => body(el, 'recent', ['id', 'naam', 'datum', 'km', 'minuten', 'snelheid', 'effort'], 6));
 
 const sel = document.querySelector('#tv-period');
