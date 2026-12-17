@@ -9,7 +9,6 @@ Broncode van het trainingsdashboard **Op weg naar Alpe d'HuZes**: een Claude-das
 | `dashboard/index.html` | De pagina: opmaak, berekeningen en grafieken (d3). |
 | `dashboard/datasets/*.json` | De Strava-aanroepen waar de cijfers vandaan komen. |
 | `dashboard/meta.json` | Titel en taal van het dashboard. |
-| `dashboard-oud/` | Het eerdere dashboard **Mijn trainingsvoortgang**, met dezelfde Strava-gegevens in de oorspronkelijke opmaak met kaarten. Live: https://claude.ai/code/artifact/4bb14588-a8cc-47a2-8df6-9015438f1aa8 |
 
 De datasets bevatten alleen de vraag aan Strava, geen trainingsgegevens. Die worden pas opgehaald als iemand het dashboard opent, met diens eigen Strava-toegang.
 
