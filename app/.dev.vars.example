@@ -1,0 +1,5 @@
+# Kopieer naar .dev.vars voor lokaal testen met `npm run dev`. .dev.vars staat in .gitignore.
+STRAVA_CLIENT_ID=
+STRAVA_CLIENT_SECRET=
+SESSION_KEY=
+ALLOWED_ATHLETE_ID=

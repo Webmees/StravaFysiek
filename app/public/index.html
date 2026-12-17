@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Op weg naar Alpe d'HuZes</title>
+<meta name="description" content="Trainingsdashboard richting Alpe d'HuZes, live uit Strava.">
+<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<script src="/vendor/d3.min.js"></script>
+<script src="/runtime.js"></script>
+<script src="/strava.js"></script>
+</head>
+<body>
+<!-- Deze pagina is afgeleid van dashboard/index.html (de Claude-versie). Pas wijzigingen in beide aan. -->
+<div class="sf-login" id="sf-login" hidden>
+  <h1>Op weg naar Alpe d'HuZes</h1>
+  <p>Log in met Strava om je trainingsdashboard te zien. Je gegevens blijven tussen jou en Strava; deze site bewaart niets op een server.</p>
+  <p class="sf-error" id="sf-login-error" hidden></p>
+  <a class="sf-strava" href="/auth/login">Inloggen met Strava</a>
+</div>
+<nav class="sf-bar" aria-label="App">
+  <span class="sf-status" id="sf-status" aria-live="polite">Gegevens laden uit Strava…</span>
+  <span class="sf-actions"><button type="button" id="sf-refresh">Vernieuwen</button><a href="/auth/logout" id="sf-logout">Uitloggen</a></span>
+</nav>
+<style>
+.ap{--ap-line:color-mix(in srgb,var(--color-fg) 22%,transparent);--ap-accent:var(--color-ok);--ap-soft:color-mix(in srgb,var(--color-fg) 82%,transparent);--ap-small:max(13px,var(--cds-font-size-small));display:flex;flex-direction:column;color:var(--color-fg);font-family:var(--font-anthropic-sans);max-width:1720px;margin:0 auto;font-variant-numeric:tabular-nums}
+.ap p{margin:0}
+.ap ::selection{background:color-mix(in srgb,var(--ap-accent) 28%,transparent);color:var(--color-fg)}
+.ap :focus-visible{outline:2px solid var(--color-fg);outline-offset:3px;border-radius:2px}
+.ap h1{font-size:calc(var(--cds-font-size-title) * 1.15);font-weight:var(--cds-font-weight-medium);letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+.ap h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);letter-spacing:-.01em;line-height:1.2;margin:0}
+.ap h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);line-height:1.3;margin:0}
+.ap-muted{color:var(--ap-soft);font-size:var(--ap-small);line-height:1.45}
+.ap-take{font-size:var(--cds-font-size-body);line-height:1.5;max-width:72ch}
+.ap-take b{font-weight:var(--cds-font-weight-medium)}
+
+/* hero */
+.ap-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--cds-gap-xl);align-items:end;padding:var(--cds-gap-lg) 0 calc(var(--cds-gap-xl) * 1.2)}
+.ap-hero-text{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.ap-hero-text .ap-take{color:var(--color-fg)}
+.ap-count{display:flex;align-items:baseline;gap:var(--cds-gap-md);justify-content:flex-end;flex-wrap:wrap}
+.ap-count-num{font-size:clamp(3.5rem,7vw,6rem);font-weight:var(--cds-font-weight-medium);letter-spacing:-.04em;line-height:.9}
+.ap-count-side{display:flex;flex-direction:column;gap:2px;font-size:var(--cds-font-size-body)}
+.ap-count-side span:last-child{color:var(--ap-soft);font-size:var(--ap-small)}
+@media (max-width:760px){.ap-hero{grid-template-columns:1fr}.ap-count{justify-content:flex-start}}
+
+/* ledger of figures */
+.ap-ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));border-block:1px solid var(--ap-line)}
+.ap-fig{display:flex;flex-direction:column;gap:6px;padding:var(--cds-pad-lg) var(--cds-pad-lg) var(--cds-pad-lg) 0;min-width:0;border-inline-end:1px solid var(--ap-line)}
+.ap-fig + .ap-fig{padding-inline-start:var(--cds-pad-lg)}
+.ap-fig:last-child{border-inline-end:none}
+.ap-fig-label{font-size:var(--ap-small);color:var(--ap-soft)}
+.ap-fig-val{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);letter-spacing:-.02em;line-height:1.05}
+.ap-fig-val small{font-size:var(--ap-small);font-weight:400;color:var(--ap-soft);letter-spacing:0;margin-inline-start:3px}
+.ap-fig-sub{font-size:var(--ap-small);color:var(--ap-soft);display:inline-flex;align-items:center;gap:4px}
+.ap-fig-group{grid-column:1/-1;display:flex;justify-content:space-between;gap:var(--cds-gap-md);padding-top:var(--cds-pad-md);font-size:var(--ap-small);color:var(--ap-soft);border-bottom:1px solid var(--ap-line);padding-bottom:var(--cds-pad-sm)}
+.ap-meter{height:4px;background:var(--ap-line);border-radius:2px;overflow:hidden}
+.ap-meter>i{display:block;height:100%;background:var(--ap-accent)}
+
+/* sections as rows divided by hairlines */
+.ap-sec{display:flex;flex-direction:column;gap:var(--cds-gap-md);padding-top:calc(var(--cds-gap-xl) * 1.4)}
+.ap-sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--cds-gap-md);flex-wrap:wrap;padding-bottom:var(--cds-gap-sm);border-bottom:1px solid var(--color-fg)}
+.ap-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));column-gap:calc(var(--cds-gap-xl) * 1.2);row-gap:var(--cds-gap-xl)}
+.ap-cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:var(--cds-gap-xl);row-gap:var(--cds-gap-xl)}
+.ap-panel{display:flex;flex-direction:column;gap:var(--cds-gap-sm);min-width:0}
+.ap-panel + .ap-panel{position:relative}
+.ap-controls{display:flex;gap:var(--cds-gap-sm);align-items:center}
+
+/* charts */
+.ap-chart{position:relative;min-height:240px}
+.ap-chart svg{display:block;overflow:visible}
+.ap-chart svg:focus{outline:none}
+.ap-chart svg:focus-visible{outline:2px solid var(--color-fg);outline-offset:4px;border-radius:2px}
+.ap svg text{fill:var(--ap-soft);font-size:var(--ap-small);font-family:var(--font-anthropic-sans)}
+.ap svg text.ap-strong{fill:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.ap-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--ap-small);color:var(--ap-soft)}
+.ap-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.tv-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:var(--ap-small);white-space:nowrap;z-index:2;line-height:1.5}
+.tv-tip div:first-child{font-weight:var(--cds-font-weight-medium)}
+
+/* tables */
+.ap-scroll{overflow-x:auto}
+.ap table{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-body)}
+.ap th{font-size:var(--ap-small);color:var(--ap-soft);font-weight:400;border-bottom:1px solid var(--color-fg)}
+.ap th,.ap td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--ap-line);white-space:nowrap}
+.ap th:first-child,.ap td:first-child{text-align:left;padding-inline-start:0}
+.ap tbody tr:hover td{background:color-mix(in srgb,var(--color-fg) 4%,transparent)}
+.ap td.ap-best{font-weight:var(--cds-font-weight-medium)}
+.ap-pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--cds-gap-lg)}
+.ap-sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:2px}
+.ap-sort:hover{color:var(--color-fg)}
+.ap-sort:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.ap th[aria-sort] .ap-sort{color:var(--color-fg)}
+.ap th[aria-sort] .ap-sort::after{content:'';border:4px solid transparent}
+.ap th[aria-sort=ascending] .ap-sort::after{border-bottom-color:currentColor;margin-top:-4px}
+.ap th[aria-sort=descending] .ap-sort::after{border-top-color:currentColor;margin-top:4px}
+.ap-scroll{-webkit-overflow-scrolling:touch}
+@media (max-width:600px){
+  .ap-hero{gap:var(--cds-gap-md);padding:var(--cds-gap-sm) 0 var(--cds-gap-lg)}
+  .ap h1{font-size:var(--cds-font-size-title)}
+  .ap-count{gap:var(--cds-gap-sm)}
+  .ap-count-num{font-size:3.25rem}
+  .ap-ledger{grid-template-columns:1fr 1fr;column-gap:var(--cds-gap-lg)}
+  .ap-fig,.ap-fig + .ap-fig{border-inline-end:none;padding:var(--cds-pad-md) 0;border-bottom:1px solid var(--ap-line)}
+  .ap-fig-val{font-size:calc(var(--cds-font-size-title) * .85)}
+  .ap-fig-group{flex-direction:column;gap:2px;padding-top:var(--cds-pad-lg)}
+  .ap-sec{padding-top:var(--cds-gap-xl);gap:var(--cds-gap-sm)}
+  .ap-sec-head{flex-direction:column;align-items:flex-start;gap:var(--cds-gap-xs)}
+  .ap-cols,.ap-cols3{row-gap:calc(var(--cds-gap-xl) * 1.2)}
+  .ap-take{font-size:var(--cds-font-size-body)}
+  .ap th,.ap td{padding:10px 8px}
+  .ap-sort{min-height:32px}
+  .ap-controls .dash-select{min-height:40px}
+}
+.ap .tick line{stroke:color-mix(in srgb,var(--color-fg) 14%,transparent)}
+.ap .tick text{fill:var(--ap-soft)}
+.ap-plan-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--cds-gap-sm) var(--cds-gap-lg);font-size:var(--ap-small);line-height:1.45}
+.ap-plan-key b{font-weight:var(--cds-font-weight-medium)}
+.ap-details{margin-top:var(--cds-gap-lg);border-block:1px solid var(--ap-line);padding:var(--cds-pad-md) 0;font-size:var(--cds-font-size-body);line-height:1.5}
+.ap-details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.ap-details p{margin-top:var(--cds-gap-sm);max-width:72ch}
+</style>
+<div class="ap">
+  <header class="ap-hero" id="hero">
+    <div class="ap-hero-text">
+      <h1>Op weg naar Alpe d'HuZes</h1>
+      <p class="ap-take" data-draw="summary" data-source="fitness">—</p>
+    </div>
+    <div class="ap-count" id="c-count" data-embeddable>
+      <span class="ap-count-num" data-draw="cd-days">—</span>
+      <div class="ap-count-side"><span>dagen tot donderdag 3 juni 2027</span><span data-draw="cd-weeks">—</span></div>
+    </div>
+  </header>
+
+  <section class="ap-ledger" id="c-alpe" data-embeddable aria-label="Stand van de training">
+    <div class="ap-fig-group"><span>Richting de rit: 2 beklimmingen, samen ongeveer 2.200 hoogtemeters</span><span>gemiddelde van de laatste 4 weken</span></div>
+    <div class="ap-fig">
+      <span class="ap-fig-label">Uren per week</span>
+      <span class="ap-fig-val"><span data-draw="a-uren" data-source="alpe" data-field="uren">—</span><small>uur</small></span>
+      <span class="ap-fig-sub">doel 10 tot 12 uur, nu <span data-draw="a-uren-status">—</span></span>
+    </div>
+    <div class="ap-fig">
+      <span class="ap-fig-label">Hoogtemeters per week</span>
+      <span class="ap-fig-val"><span data-draw="a-hm" data-source="alpe" data-field="hm">—</span><small>m</small></span>
+      <span class="ap-fig-sub">alle ritten samen</span>
+    </div>
+    <div class="ap-fig">
+      <span class="ap-fig-label">Zwaarste klimrit, 12 weken</span>
+      <span class="ap-fig-val"><span data-draw="a-max" data-source="alpe" data-field="max">—</span><small>m</small></span>
+      <div class="ap-meter" data-draw="a-maxbar"></div>
+      <span class="ap-fig-sub">van de 2.200 m op de dag zelf</span>
+    </div>
+    <div class="ap-fig-group"><span>Trainingsbelasting vandaag</span><span>geschat, zie uitleg bij Vorm en volume</span></div>
+    <div class="ap-fig" id="t-ctl">
+      <span class="ap-fig-label">Fitheid (CTL)</span>
+      <span class="ap-fig-val" data-draw="v-ctl" data-source="vormnu" data-field="ctl">—</span>
+      <span class="ap-fig-sub">belasting gemiddeld over 6 weken</span>
+    </div>
+    <div class="ap-fig" id="t-atl">
+      <span class="ap-fig-label">Vermoeidheid (ATL)</span>
+      <span class="ap-fig-val" data-draw="v-atl" data-source="vormnu" data-field="atl">—</span>
+      <span class="ap-fig-sub">belasting gemiddeld over 1 week</span>
+    </div>
+    <div class="ap-fig" id="t-tsb">
+      <span class="ap-fig-label">Vorm (TSB)</span>
+      <span class="ap-fig-val" data-draw="v-tsb" data-source="vormnu" data-field="tsb">—</span>
+      <span class="ap-fig-sub" data-draw="v-tsb-zone">—</span>
+    </div>
+    <div class="ap-fig" id="t-week">
+      <span class="ap-fig-label">TSS deze week</span>
+      <span class="ap-fig-val"><span data-draw="pn-gereden" data-source="plannu" data-field="gereden">—</span><small>van <span data-draw="pn-gepland" data-source="plannu" data-field="gepland">—</span></small></span>
+      <span class="ap-fig-sub">gereden tegen gepland</span>
+    </div>
+    <div class="ap-fig-group"><span>Laatste 28 dagen</span><span>verschil met de 28 dagen ervoor</span></div>
+    <div class="ap-fig" id="t-km">
+      <span class="ap-fig-label">Fietskilometers</span>
+      <span class="ap-fig-val" data-draw="km" data-source="kpi" data-field="km">—</span>
+      <span class="ap-fig-sub" data-draw="dkm">—</span>
+    </div>
+    <div class="ap-fig" id="t-hours">
+      <span class="ap-fig-label">Trainingsuren</span>
+      <span class="ap-fig-val" data-draw="hours" data-source="kpi" data-field="hours">—</span>
+      <span class="ap-fig-sub" data-draw="dhours">—</span>
+    </div>
+    <div class="ap-fig" id="t-n">
+      <span class="ap-fig-label">Activiteiten</span>
+      <span class="ap-fig-val" data-draw="n" data-source="kpi" data-field="n">—</span>
+      <span class="ap-fig-sub" data-draw="dn">—</span>
+    </div>
+    <div class="ap-fig" id="t-eff">
+      <span class="ap-fig-label">Relative effort</span>
+      <span class="ap-fig-val" data-draw="effort" data-source="kpi" data-field="effort">—</span>
+      <span class="ap-fig-sub" data-draw="deffort">—</span>
+    </div>
+    <div class="ap-fig" id="t-ftp">
+      <span class="ap-fig-label">FTP</span>
+      <span class="ap-fig-val"><span data-draw="ftp" data-source="zones" data-field="ftp">—</span><small>W</small></span>
+      <span class="ap-fig-sub">ingesteld in Strava</span>
+    </div>
+  </section>
+
+  <section class="ap-sec" id="c-route" data-embeddable>
+    <div class="ap-sec-head">
+      <h2>De weken tot 3 juni</h2>
+      <span class="ap-muted">trainingsuren per week; links wat je reed, rechts de weken die nog komen</span>
+    </div>
+    <p class="ap-take">In <b data-draw="t-doelweken" data-source="trend" data-where="id=doelweken" data-field="nu">—</b> van de laatste <b data-draw="e-doelweken" data-source="trend" data-where="id=doelweken" data-field="eerder">—</b> weken trainde je minstens 10 uur. De band is je doel van 10 tot 12 uur; weken die het doel haalden zijn gekleurd, de andere grijs.</p>
+    <div class="ap-chart" data-draw="route" data-source="weken">—</div>
+  </section>
+
+  <section class="ap-sec" id="c-plan" data-embeddable>
+    <div class="ap-sec-head">
+      <h2>Plan naar 3 juni</h2>
+      <span class="ap-muted">trainingsbelasting (TSS) per week vanaf 14 december 2026; omlijnd is gepland, gevuld is gereden</span>
+    </div>
+    <p class="ap-take">Deze week zit je in de fase <b data-draw="pn-fase" data-source="plannu" data-field="fase">—</b>. Gepland is <b data-draw="pn-gepland2" data-source="plannu" data-field="gepland">—</b> TSS, ongeveer <b data-draw="pn-uren" data-source="plannu" data-field="uren">—</b> uur; tot nu toe gereden <b data-draw="pn-gereden2" data-source="plannu" data-field="gereden">—</b> TSS.</p>
+    <div class="ap-chart" data-draw="plan" data-source="plan">—</div>
+    <div class="ap-plan-key">
+      <p><b>Basis</b> (week 1 tot 8): veel rustige duur in zone 2, opbouw van uren.</p>
+      <p><b>Opbouw</b> (week 9 tot 16): langere ritten en tempo- en sweetspotblokken.</p>
+      <p><b>Specifiek</b> (week 17 tot 22): lange klimblokken op 85 tot 95 procent van je FTP, ritten met veel hoogtemeters.</p>
+      <p><b>Afbouw en rit</b> (week 23 tot 25): minder volume, korte prikkels, fris aan de start.</p>
+    </div>
+    <p class="ap-muted">Het plan begint bij je gemiddelde belasting in de vier weken voor 14 december, groeit drie weken met 4 procent per week en neemt dan een rustweek op 60 procent. Een week gaat nooit boven 12 uur. Dit is een eigen opzet, geen plan uit Strava.</p>
+  </section>
+
+  <section class="ap-sec" id="sec-vorm">
+    <div class="ap-sec-head">
+      <h2>Vorm en volume</h2>
+      <div class="ap-controls">
+        <label class="ap-muted" for="tv-period">Periode</label>
+        <select id="tv-period" class="dash-select">
+          <option value="3">3 maanden</option>
+          <option value="6">6 maanden</option>
+          <option value="12" selected>12 maanden</option>
+          <option value="0">Alles sinds 2025</option>
+        </select>
+      </div>
+    </div>
+    <div class="ap-cols">
+      <div class="ap-panel" id="c-fit" data-embeddable>
+        <h3>Fitheid en vermoeidheid (CTL en ATL)</h3>
+        <p class="ap-take">Je vorm (TSB, fitheid min vermoeidheid) is nu <b data-draw="t-vorm" data-source="trend" data-where="id=vorm" data-field="nu">—</b>. <span data-draw="vormkies"></span><span data-vorm="plus" hidden>Je bent relatief uitgerust.</span><span data-vorm="min" hidden>Je draagt nog vermoeidheid mee van de afgelopen dagen.</span></p>
+        <div class="ap-chart" data-draw="fit" data-source="fitness">—</div>
+        <p class="ap-muted">Fitheid is je trainingsbelasting (TSS) gewogen over 42 dagen, vermoeidheid over 7 dagen.</p>
+      </div>
+      <div class="ap-panel" id="c-tsb" data-embeddable>
+        <h3>Vorm (TSB)</h3>
+        <p class="ap-take">Rond 0 tot +10 is een goede vorm voor een grote rit; tussen -10 en -30 train je productief; onder -30 is het risico op overbelasting groot.</p>
+        <div class="ap-chart" data-draw="tsb" data-source="fitness">—</div>
+      </div>
+      <div class="ap-panel" id="c-hm" data-embeddable>
+        <h3>Hoogtemeters per week</h3>
+        <p class="ap-take">Je meeste hoogtemeters in één week: <b data-draw="t-hmweek" data-source="trend" data-where="id=hmweek" data-field="nu">—</b> meter, in de week tot en met <b data-draw="dt-hmweek" data-source="trend" data-where="id=hmweek" data-field="datum">—</b>.</p>
+        <div class="ap-chart" data-draw="w-hm" data-source="weken">—</div>
+        <p class="ap-muted">Laatste 12 weken, per blok van 7 dagen tot en met vandaag.</p>
+      </div>
+      <div class="ap-panel" id="c-hours" data-embeddable>
+        <h3>Trainingsuren per maand per fiets</h3>
+        <p class="ap-take">Laatste 12 maanden, deze maand meegeteld: <b data-draw="t-Filante" data-source="trend" data-where="id=Filante" data-field="nu">—</b> uur op de Filante en <b data-draw="t-Rave" data-source="trend" data-where="id=Rave" data-field="nu">—</b> uur op de Rave.</p>
+        <div class="ap-legend" data-draw="leghours">—</div>
+        <div class="ap-chart" data-draw="vol" data-source="months">—</div>
+      </div>
+      <div class="ap-panel" id="c-cum" data-embeddable>
+        <h3>Opgetelde fietskilometers per jaar</h3>
+        <p class="ap-take">Dit jaar tot vandaag: <b data-draw="t-cum" data-source="trend" data-where="id=cum" data-field="nu">—</b> km, <span data-draw="d-cum">—</span> vorig jaar op dezelfde datum (<b data-draw="e-cum" data-source="trend" data-where="id=cum" data-field="eerder">—</b> km).</p>
+        <div class="ap-chart" data-draw="cum" data-source="cumkm">—</div>
+        <p class="ap-muted">Toont altijd de volledige jaren.</p>
+      </div>
+    </div>
+  </section>
+
+  <details class="ap-details" id="uitleg-tss">
+    <summary>Hoe de trainingsbelasting wordt geschat</summary>
+    <p>TSS (training stress score) is een schatting: 100 is een uur fietsen op je FTP. Je FTP van <b data-draw="u-ftp" data-source="zones" data-field="ftp">—</b> watt komt uit Strava.</p>
+    <p>Bij alle ritten met een vermogensmeter wordt TSS berekend uit de beweegtijd en het gewogen gemiddelde vermogen van Strava. Dat is Strava's benadering van genormaliseerd vermogen, dus de schatting volgt wisselende ritten beter dan het gewone gemiddelde.</p>
+    <p>Bij ritten zonder vermogensmeter en andere activiteiten wordt relative effort omgerekend naar TSS, met de verhouding uit je ritten die beide hebben: nu <b data-draw="u-factor" data-source="tss" data-row="0" data-field="factor">—</b> TSS per punt relative effort.</p>
+  </details>
+
+  <section class="ap-sec" id="sec-motor">
+    <div class="ap-sec-head">
+      <h2>Vermogen en hartslag</h2>
+      <span class="ap-muted">je laatste 40 ritten; stippen zijn ritten, de lijn is het gemiddelde van 7 ritten</span>
+    </div>
+    <div class="ap-cols3">
+      <div class="ap-panel" id="c-watt" data-embeddable>
+        <h3>Gemiddeld vermogen (watt)</h3>
+        <p class="ap-take">Laatste 7 ritten: <b data-draw="t-watt" data-source="trend" data-where="id=watt" data-field="nu">—</b> watt, <span data-draw="d-watt">—</span> de 7 ervoor (<b data-draw="e-watt" data-source="trend" data-where="id=watt" data-field="eerder">—</b>).</p>
+        <div class="ap-chart" data-draw="watt" data-source="perf">—</div>
+      </div>
+      <div class="ap-panel" id="c-hr" data-embeddable>
+        <h3>Gemiddelde hartslag (slagen per minuut)</h3>
+        <p class="ap-take">Laatste 7 ritten: <b data-draw="t-hartslag" data-source="trend" data-where="id=hartslag" data-field="nu">—</b>, <span data-draw="d-hartslag">—</span> de 7 ervoor (<b data-draw="e-hartslag" data-source="trend" data-where="id=hartslag" data-field="eerder">—</b>).</p>
+        <div class="ap-chart" data-draw="hr" data-source="perf">—</div>
+      </div>
+      <div class="ap-panel" id="c-eff" data-embeddable>
+        <h3>Vermogen per hartslag (watt per slag)</h3>
+        <p class="ap-take">Laatste 7 ritten: <b data-draw="t-per_slag" data-source="trend" data-where="id=per_slag" data-field="nu">—</b>, <span data-draw="d-per_slag">—</span> de 7 ervoor (<b data-draw="e-per_slag" data-source="trend" data-where="id=per_slag" data-field="eerder">—</b>).</p>
+        <div class="ap-chart" data-draw="eff" data-source="perf">—</div>
+      </div>
+    </div>
+    <div class="ap-panel" id="c-speed" data-embeddable>
+      <h3>Gemiddelde snelheid op de weg (km/u)</h3>
+      <p class="ap-take">In <b data-draw="dt-snelheid" data-source="trend" data-where="id=snelheid" data-field="datum">—</b> reed je gemiddeld <b data-draw="t-snelheid" data-source="trend" data-where="id=snelheid" data-field="nu">—</b> km/u, <span data-draw="d-snelheid">—</span> de drie maanden met wegritten daarvoor (<b data-draw="e-snelheid" data-source="trend" data-where="id=snelheid" data-field="eerder">—</b> km/u). Wind, groepsritten en trainingsdoel beïnvloeden dit sterk.</p>
+      <div class="ap-chart" data-draw="speed" data-source="speed">—</div>
+    </div>
+  </section>
+
+  <section class="ap-sec" id="sec-records">
+    <div class="ap-sec-head"><h2>Records en ritten</h2></div>
+    <div class="ap-cols">
+      <div class="ap-panel" id="c-power" data-embeddable>
+        <h3>Beste vermogen per jaar (watt)</h3>
+        <p class="ap-muted">Zelf berekend uit de vermogensdata van je ritten (de openbare Strava-API geeft geen records). Elke staaf is een jaar; tik op een groep voor de waarden. <span data-draw="pw-status"></span></p>
+        <div class="ap-legend" data-draw="legpw">—</div>
+        <div class="ap-pw">
+          <div class="ap-panel" id="c-power-weg" data-embeddable>
+            <h3>Weg</h3>
+            <div class="ap-chart" data-draw="pw-Ride" data-source="best">—</div>
+          </div>
+          <div class="ap-panel" id="c-power-gravel" data-embeddable>
+            <h3>Gravel</h3>
+            <div class="ap-chart" data-draw="pw-GravelRide" data-source="best">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="ap-panel" id="c-recent" data-embeddable>
+        <h3>Laatste fietsritten</h3>
+        <p class="ap-muted">Klik op een kolomkop om te sorteren.</p>
+        <div class="ap-scroll">
+          <table data-source="recent" data-row-key="id">
+            <thead><tr><th data-field="naam"><button type="button" class="ap-sort" data-sort="naam">Rit</button></th><th data-field="datum"><button type="button" class="ap-sort" data-sort="datum">Datum</button></th><th data-field="km"><button type="button" class="ap-sort" data-sort="km">Km</button></th><th data-field="minuten"><button type="button" class="ap-sort" data-sort="minuten">Minuten</button></th><th data-field="snelheid"><button type="button" class="ap-sort" data-sort="snelheid">Km/u</button></th><th data-field="effort"><button type="button" class="ap-sort" data-sort="effort">Effort</button></th></tr></thead>
+            <tbody data-draw="recent"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// Gegevens komen uit strava.js (dash.source), niet uit de Claude-runtime.
+
+dash.calc('kpi', {title: 'Laatste 28 dagen', description: 'Totalen van de laatste 28 dagen en de 28 dagen ervoor.', inputs: ['acts'], fn: (acts) => {
+  const day = 864e5, t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const ride = a => /Ride$/.test(a.sport);
+  const sum = (from, to) => {
+    const r = acts.filter(a => { const d = (today - Date.parse(a.datum)) / day; return d >= from && d < to; });
+    return {km: Math.round(r.filter(ride).reduce((s, a) => s + a.km, 0)), hours: Math.round(r.reduce((s, a) => s + a.seconden, 0) / 360) / 10, n: r.length, effort: r.reduce((s, a) => s + (a.effort || 0), 0)};
+  };
+  const c = sum(0, 28), p = sum(28, 56);
+  return [{...c, pkm: p.km, phours: p.hours, pn: p.n, peffort: p.effort}];
+}});
+dash.calc('tss', {title: 'Trainingsbelasting per activiteit (geschat)', description: 'TSS per activiteit. Met vermogensmeter: uren x (gewogen gemiddeld vermogen / FTP)^2 x 100. Anders: relative effort x de mediane verhouding TSS/effort van ritten die beide hebben.', inputs: ['acts', 'power', 'zones'], fn: (acts, power, zones) => {
+  const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null;
+  const watts = new Map(power.filter(p => p.np).map(p => [p.id, p.np]));
+  const rows = acts.map(a => { const w = watts.get(a.id); return {id: a.id, datum: a.datum, seconden: a.seconden, effort: a.effort, tssw: ftp && w ? a.seconden / 3600 * (w / ftp) ** 2 * 100 : null}; });
+  const ratios = rows.filter(r => r.tssw != null && r.effort > 0).map(r => r.tssw / r.effort).sort((a, b) => a - b);
+  const factor = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+  return rows.map(r => ({id: r.id, datum: r.datum, seconden: r.seconden, tss: Math.round(r.tssw != null ? r.tssw : (r.effort || 0) * factor), bron: r.tssw != null ? 'vermogen' : 'effort', factor: +factor.toFixed(2)}));
+}});
+dash.calc('fitness', {title: 'Fitheid, vermoeidheid en vorm', description: 'Per dag: fitheid (CTL) = gewogen gemiddelde TSS over 42 dagen, vermoeidheid (ATL) over 7 dagen, vorm (TSB) = fitheid min vermoeidheid van de dag ervoor.', inputs: ['tss'], fn: (tss) => {
+  const load = new Map(); tss.forEach(a => load.set(a.datum, (load.get(a.datum) || 0) + a.tss));
+  const t = new Date(), end = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  let c = 0, f = 0; const out = [];
+  for (let d = Date.UTC(2025, 0, 1); d <= end; d += 864e5) {
+    const k = new Date(d).toISOString().slice(0, 10), x = load.get(k) || 0, vorm = c - f;
+    c += (x - c) / 42; f += (x - f) / 7;
+    out.push({datum: k, conditie: Math.round(c * 10) / 10, vermoeidheid: Math.round(f * 10) / 10, vorm: Math.round(vorm * 10) / 10});
+  }
+  return out;
+}});
+dash.calc('vormnu', {title: 'Belasting vandaag', description: 'Fitheid, vermoeidheid en vorm van vandaag.', inputs: ['fitness'], fn: (fitness) => {
+  const l = fitness[fitness.length - 1];
+  return [{ctl: l ? Math.round(l.conditie) : null, atl: l ? Math.round(l.vermoeidheid) : null, tsb: l ? Math.round(l.vorm) : null}];
+}});
+dash.calc('plan', {title: 'Weekplan naar 3 juni 2027', description: 'Begint bij de gemiddelde TSS per week in de 4 weken voor 14 december 2026. Drie weken +4% per week, dan een rustweek op 60%. Week 21-22 nog +4%, daarna 80%, 60% en 40%. Nooit meer dan 12 uur, omgerekend met je gemiddelde TSS per uur uit de 8 weken voor de start.', inputs: ['tss'], fn: (tss) => {
+  const DAY = 864e5, START = Date.UTC(2026, 11, 14), WEEKS = 25, MAX_UREN = 12;
+  const before = (n) => tss.filter(a => { const d = Date.parse(a.datum); return d < START && d >= START - n * DAY; });
+  const b4 = before(28), b8 = before(56);
+  const base = Math.max(150, b4.reduce((s, a) => s + a.tss, 0) / 4);
+  const hrs = b8.reduce((s, a) => s + a.seconden, 0) / 3600, perUur = hrs > 0 ? Math.max(25, b8.reduce((s, a) => s + a.tss, 0) / hrs) : 50;
+  const cap = MAX_UREN * perUur;
+  const done = new Array(WEEKS).fill(0);
+  tss.forEach(a => { const w = Math.floor((Date.parse(a.datum) - START) / (7 * DAY)); if (w >= 0 && w < WEEKS) done[w] += a.tss; });
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), nu = Math.floor((today - START) / (7 * DAY));
+  let L = 1; const rows = [];
+  for (let w = 0; w < WEEKS; w++) {
+    let f;
+    if (w < 20) { if (w % 4 < 3) { L *= 1.04; f = L; } else f = L * 0.6; }
+    else if (w < 22) { L *= 1.04; f = L; }
+    else f = L * [0.8, 0.6, 0.4][w - 22];
+    const gepland = Math.round(Math.min(cap, base * f));
+    const fase = w < 8 ? 'Basis' : w < 16 ? 'Opbouw' : w < 22 ? 'Specifiek' : w < 24 ? 'Afbouw' : 'Rit';
+    rows.push({week: w + 1, maandag: new Date(START + w * 7 * DAY).toISOString().slice(0, 10), fase, rust: w < 20 && w % 4 === 3, gepland, uren: +(gepland / perUur).toFixed(1), gereden: w <= nu ? Math.round(done[w]) : null});
+  }
+  return rows;
+}});
+dash.calc('plannu', {title: 'Plan deze week', description: 'De week van het plan waarin vandaag valt.', inputs: ['plan'], fn: (plan) => {
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const w = plan.filter(r => Date.parse(r.maandag) <= today).pop() || plan[0];
+  return w ? [{fase: w.fase, gepland: w.gepland, uren: w.uren, gereden: w.gereden == null ? 0 : w.gereden}] : [];
+}});
+dash.calc('months', {title: 'Uren per maand per fiets', description: 'Beweegtijd per maand, per fiets. Krachttraining en activiteiten zonder gekoppelde fiets staan apart.', inputs: ['acts', 'bikes'], fn: (acts, bikes) => {
+  const fiets = new Map(bikes.map(b => [b.id, b.fiets]));
+  const naam = a => fiets.get(a.id) || (a.sport === 'WeightTraining' ? 'Kracht' : 'Overig');
+  const total = {}; acts.forEach(a => { total[naam(a)] = (total[naam(a)] || 0) + a.seconden; });
+  const rank = k => k === 'Kracht' ? 1 : k === 'Overig' ? 2 : 0;
+  const keys = ['Filante', 'Rave'].filter(k => total[k] > 0);
+  const m = new Map(), t = new Date();
+  for (let y = 2025, mo = 0; y < t.getFullYear() || (y === t.getFullYear() && mo <= t.getMonth()); mo === 11 ? (y++, mo = 0) : mo++) {
+    const k = y + '-' + String(mo + 1).padStart(2, '0'); m.set(k, Object.fromEntries(keys.map(n => [n, 0])));
+  }
+  acts.forEach(a => { const r = m.get(a.datum.slice(0, 7)); if (r && keys.includes(naam(a))) r[naam(a)] += a.seconden / 3600; });
+  return [...m].map(([maand, r]) => ({maand, ...Object.fromEntries(keys.map(n => [n, +r[n].toFixed(1)]))}));
+}});
+dash.calc('cumkm', {title: 'Opgetelde fietskilometers', description: 'Som van de ritafstanden vanaf 1 januari.', inputs: ['acts'], fn: (acts) => {
+  const tot = {}, out = [];
+  acts.filter(a => /Ride$/.test(a.sport)).sort((a, b) => a.datum.localeCompare(b.datum)).forEach(a => {
+    const y = a.datum.slice(0, 4); tot[y] = (tot[y] || 0) + a.km;
+    out.push({jaar: y, datum: a.datum, dag: Math.round((Date.parse(a.datum) - Date.UTC(+y, 0, 1)) / 864e5) + 1, km: Math.round(tot[y])});
+  });
+  return out;
+}});
+dash.calc('speed', {title: 'Snelheid op de weg', description: 'Totale afstand gedeeld door totale beweegtijd van de wegritten (Ride) per maand.', inputs: ['acts'], fn: (acts) => {
+  const m = new Map();
+  acts.filter(a => a.sport === 'Ride' && a.seconden > 0 && a.km > 0).forEach(a => { const k = a.datum.slice(0, 7), r = m.get(k) || {km: 0, s: 0, n: 0}; r.km += a.km; r.s += a.seconden; r.n++; m.set(k, r); });
+  return [...m].sort().map(([maand, r]) => ({maand, snelheid: +(r.km / r.s * 3600).toFixed(1), ritten: r.n}));
+}});
+dash.calc('recent', {title: 'Laatste fietsritten', description: 'De tien nieuwste fietsritten (alle soorten ritten, ook gravel en binnen).', inputs: ['acts'], fn: (acts) =>
+  acts.filter(a => /Ride$/.test(a.sport)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10).map(a => ({id: a.id, naam: a.naam, datum: a.datum, km: a.km ? +a.km.toFixed(1) : null, minuten: Math.round(a.seconden / 60), snelheid: a.km && a.seconden ? +(a.km / a.seconden * 3600).toFixed(1) : null, effort: a.effort}))
+});
+
+dash.calc('weken', {title: 'Uren en hoogtemeters per week', description: 'Twaalf blokken van 7 dagen tot en met vandaag. Uren van alle trainingen, hoogtemeters van alle ritten.', inputs: ['acts'], fn: (acts) => {
+  const day = 864e5, t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  return Array.from({length: 12}, (_, i) => {
+    const ago = 11 - i;
+    const r = acts.filter(a => { const d = (today - Date.parse(a.datum)) / day; return d >= ago * 7 && d < ago * 7 + 7; });
+    return {tot: new Date(today - ago * 7 * day).toISOString().slice(0, 10), uren: +(r.reduce((s, a) => s + a.seconden, 0) / 3600).toFixed(1), hm: Math.round(r.filter(a => /Ride$/.test(a.sport)).reduce((s, a) => s + a.hm, 0))};
+  });
+}});
+dash.calc('alpe', {title: 'Stand richting Alpe d\'HuZes', description: 'Weekgemiddelden over de laatste 4 weken en de rit met de meeste hoogtemeters in 12 weken.', inputs: ['acts'], fn: (acts) => {
+  const day = 864e5, t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const within = n => acts.filter(a => { const d = (today - Date.parse(a.datum)) / day; return d >= 0 && d < n; });
+  const four = within(28), rides = within(84).filter(a => /Ride$/.test(a.sport));
+  return [{uren: +(four.reduce((s, a) => s + a.seconden, 0) / 3600 / 4).toFixed(1), hm: Math.round(four.filter(a => /Ride$/.test(a.sport)).reduce((s, a) => s + a.hm, 0) / 4), max: Math.round(Math.max(0, ...rides.map(a => a.hm)))}];
+}});
+
+dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddelde van de laatste 7 ritten tegen de 7 ervoor; vorm is conditie min vermoeidheid van vandaag; weken met minstens 10 uur; week met de meeste hoogtemeters; kilometers dit jaar tegen vorig jaar op dezelfde dag van het jaar; snelheid van de laatste maand met wegritten tegen het gemiddelde van de drie maanden met wegritten daarvoor; uren per fiets over de laatste 12 maanden.', inputs: ['perf', 'fitness', 'weken', 'cumkm', 'speed', 'months'], fn: (perf, fitness, weken, cumkm, speed, months) => {
+  const mean = v => v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
+  const rnd = (v, d) => v == null ? null : +v.toFixed(d);
+  const rows = [];
+  for (const [id, d] of [['watt', 0], ['hartslag', 0], ['per_slag', 2]]) {
+    const v = perf.filter(r => r[id] != null).map(r => r[id]);
+    rows.push({id, nu: rnd(mean(v.slice(-7)), d), eerder: v.length > 7 ? rnd(mean(v.slice(-14, -7)), d) : null, datum: null});
+  }
+  const last = fitness[fitness.length - 1];
+  rows.push({id: 'vorm', nu: last ? rnd(last.vorm, 1) : null, eerder: null, datum: null});
+  rows.push({id: 'doelweken', nu: weken.filter(w => w.uren >= 10).length, eerder: weken.length, datum: null});
+  const top = weken.reduce((b, w) => !b || w.hm > b.hm ? w : b, null);
+  rows.push({id: 'hmweek', nu: top ? top.hm : null, eerder: null, datum: top ? top.tot : null});
+  const t = new Date(), y = t.getFullYear(), dag = Math.round((Date.UTC(y, t.getMonth(), t.getDate()) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+  const upto = yr => { const r = cumkm.filter(c => c.jaar === String(yr) && c.dag <= dag); return r.length ? r[r.length - 1].km : 0; };
+  rows.push({id: 'cum', nu: upto(y), eerder: cumkm.some(c => c.jaar === String(y - 1)) ? upto(y - 1) : null, datum: null});
+  const s = speed.slice(-4);
+  rows.push({id: 'snelheid', nu: s.length ? s[s.length - 1].snelheid : null, eerder: s.length > 1 ? rnd(mean(s.slice(0, -1).map(r => r.snelheid)), 1) : null, datum: s.length ? s[s.length - 1].maand : null});
+  const m12 = months.slice(-12);
+  for (const fiets of ['Filante', 'Rave']) rows.push({id: fiets, nu: rnd(m12.reduce((a, r) => a + (r[fiets] || 0), 0), 1), eerder: null, datum: null});
+  return rows;
+}});
+
+const nl = d3.timeFormatLocale({dateTime: '%A %e %B %Y %X', date: '%d-%m-%Y', time: '%H:%M:%S', periods: ['', ''], days: ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'], shortDays: ['zo','ma','di','wo','do','vr','za'], months: ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'], shortMonths: ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec']});
+const dayFmt = nl.utcFormat('%e %b %Y'), monFmt = nl.utcFormat("%b '%y");
+const num = v => v == null ? '—' : v.toLocaleString('nl-NL', {maximumFractionDigits: 1});
+
+function state(el, id) {
+  const s = dash.data(id);
+  el.classList.toggle('dash-skeleton', s.status === 'loading');
+  if (s.status === 'ok') return s.data;
+  el.textContent = s.status === 'error' ? 'Kon niet laden' : '—';
+  return null;
+}
+const cutoff = () => {
+  const m = +document.querySelector('#tv-period')?.value || 0;
+  if (!m) return '2025-01-01';
+  const t = new Date(); return new Date(Date.UTC(t.getFullYear(), t.getMonth() - m, t.getDate())).toISOString().slice(0, 10);
+};
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function arrow(up) {
+  const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', '0 0 10 10'); s.setAttribute('width', '10'); s.setAttribute('height', '10'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', up ? 'M5 1.5v7M1.5 5L5 1.5 8.5 5' : 'M5 8.5v-7M1.5 5L5 8.5 8.5 5');
+  p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.6'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+  s.append(p); return s;
+}
+for (const [name, key, prev] of [['km','km','pkm'], ['hours','hours','phours'], ['n','n','pn'], ['effort','effort','peffort']]) {
+  dash.draw(name, el => { const d = state(el, 'kpi'); if (d) el.textContent = num(d[0][key]); });
+  dash.draw('d' + name, el => { const d = state(el, 'kpi'); if (!d) return;
+    const diff = +(d[0][key] - d[0][prev]).toFixed(1);
+    const txt = document.createElement('span'); txt.textContent = diff > 0 ? '+' + num(diff) : diff < 0 ? num(diff) : '0';
+    el.replaceChildren(...(diff ? [arrow(diff > 0)] : []), txt);
+    el.style.color = diff > 0 ? 'var(--color-ok)' : diff < 0 ? 'var(--color-warn)' : '';
+  });
+}
+dash.draw('ftp', el => { const d = state(el, 'zones'); if (d) el.textContent = num(d[0]?.ftp); });
+dash.draw('summary', el => {
+  const f = state(el, 'fitness'); if (!f || f.length < 29) return;
+  const now = f[f.length - 1].conditie, then = f[f.length - 29].conditie, d = now - then;
+  el.textContent = 'Je fitheid (CTL) is nu ' + num(now) + ', ' + (Math.abs(d) < 2 ? 'ongeveer gelijk aan' : d > 0 ? 'hoger dan' : 'lager dan') + ' vier weken geleden (' + num(then) + ').';
+});
+
+const DASH = ['', '6 4', '2 3'], BORDER = ['solid', 'dashed', 'dotted'];
+function legend(el, items) {
+  el.replaceChildren(...items.map(([label, color, style]) => { const s = document.createElement('span'), i = document.createElement('i'); if (style == null) i.style.background = color; else { i.style.height = '0'; i.style.width = '16px'; i.style.verticalAlign = 'middle'; i.style.borderTop = '2px ' + BORDER[style] + ' ' + color; } s.append(i, label); return s; }));
+}
+const bikeKeys = rows => rows.length ? Object.keys(rows[0]).filter(k => k !== 'maand') : [];
+const shownKeys = rows => bikeKeys(rows).filter(k => rows.some(r => r.maand >= cutoff().slice(0, 7) && r[k] > 0));
+const keyColor = (rows, k) => dash.colors[bikeKeys(rows).indexOf(k) % dash.colors.length];
+dash.draw('leghours', el => { const s = dash.data('months'); if (s.status !== 'ok') { el.textContent = '—'; return; } legend(el, shownKeys(s.data).map(k => [k, keyColor(s.data, k)]));
+  el.querySelectorAll('i').forEach((i, n) => { const k = shownKeys(s.data)[n]; if (bikeKeys(s.data).indexOf(k) % 2 === 1) i.style.backgroundImage = 'repeating-linear-gradient(45deg, transparent 0 2px, var(--color-bg) 2px 3.5px)'; }); });
+
+function frame(el, label) {
+  el.replaceChildren();
+  const w = Math.max(el.clientWidth, 260), h = Math.round(Math.max(240, Math.min(320, w * 0.4))), m = {l: 40, r: 10, t: 8, b: 24};
+  const svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('role', 'img').attr('aria-label', label);
+  const tip = document.createElement('div'); tip.className = 'tv-tip'; tip.hidden = true; tip.setAttribute('aria-live', 'polite'); el.append(tip);
+  const show = (x, lines) => { tip.replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; })); tip.hidden = false; tip.style.left = Math.max(0, Math.min(x + 8, w - tip.offsetWidth)) + 'px'; tip.style.top = '0px'; };
+  return {svg, w, h, m, show, hide: () => { tip.hidden = true; }};
+}
+function axes(f, x, y, xf, ticks) {
+  const {svg, w, h, m} = f;
+  const gy = svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)));
+  gy.select('.domain').remove(); gy.selectAll('line').style('stroke', 'color-mix(in srgb, var(--color-fg) 14%, transparent)').style('stroke-dasharray', '2 3');
+  const ax = d3.axisBottom(x).tickSizeOuter(0); if (xf) ax.tickFormat(xf); if (ticks) ticks(ax);
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(ax).selectAll('line,path').style('stroke', 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+}
+function hover(f, fn, xs) {
+  const svg = f.svg;
+  svg.on('pointermove pointerdown', ev => fn(d3.pointer(ev)[0])).on('pointerleave', f.hide);
+  if (!xs || !xs.length) return;
+  let i = xs.length - 1;
+  svg.attr('tabindex', 0).attr('aria-label', svg.attr('aria-label') + '. Gebruik de pijltjestoetsen om de waarden te lezen.');
+  svg.on('focus', () => fn(xs[i])).on('blur', f.hide).on('keydown', ev => {
+    const k = ev.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
+    ev.preventDefault();
+    i = k === 'Home' ? 0 : k === 'End' ? xs.length - 1 : Math.max(0, Math.min(xs.length - 1, i + (k === 'ArrowRight' ? 1 : -1)));
+    fn(xs[i]);
+  });
+}
+function endLabels(svg, items, x0) {
+  items.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < items.length; k++) if (items[k].y - items[k - 1].y < 17) items[k].y = items[k - 1].y + 17;
+  items.forEach(it => svg.append('text').attr('x', x0).attr('y', it.y).attr('dy', '0.35em').text(it.label));
+}
+
+dash.draw('fit', el => {
+  const d = state(el, 'fitness'); if (!d) return;
+  const from = cutoff() < '2025-03-01' ? '2025-03-01' : cutoff();
+  const rows = d.filter(r => r.datum >= from).map(r => ({...r, t: new Date(r.datum)}));
+  const f = frame(el, 'Lijngrafiek van fitheid (CTL) en vermoeidheid (ATL) in de tijd'), {svg, w, h, m} = f; m.r = w < 480 ? 86 : 96;
+  const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l, w - m.r]);
+  const y = d3.scaleLinear([0, d3.max(rows, r => Math.max(r.conditie, r.vermoeidheid)) || 1], [h - m.b, m.t]).nice();
+  axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
+  [['vermoeidheid', 1, 1.5, '6 4'], ['conditie', 0, 2.5, null]].forEach(([k, c, sw, da]) => svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r[k]))).style('fill', 'none').style('stroke', dash.colors[c]).style('stroke-width', sw).style('stroke-dasharray', da));
+  const lastRow = rows[rows.length - 1];
+  if (lastRow) endLabels(svg, [{y: y(lastRow.conditie), label: 'Fitheid'}, {y: y(lastRow.vermoeidheid), label: 'Vermoeidheid'}], x(lastRow.t) + 6);
+  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), 'Fitheid (CTL) ' + num(r.conditie), 'Vermoeidheid (ATL) ' + num(r.vermoeidheid), 'Vorm (TSB) ' + num(r.vorm)]); }, rows.filter((_, k) => (rows.length - 1 - k) % 7 === 0).map(r => x(r.t)));
+});
+
+dash.draw('vol', el => {
+  const d = state(el, 'months'); if (!d) return;
+  const rows = d.filter(r => r.maand >= cutoff().slice(0, 7));
+  const keys = shownKeys(d), f = frame(el, 'Gestapelde staafgrafiek van trainingsuren per maand'), {svg, w, h, m} = f;
+  const x = d3.scaleBand(rows.map(r => r.maand), [m.l, w - m.r]).padding(.25);
+  const y = d3.scaleLinear([0, d3.max(rows, r => d3.sum(keys, k => r[k])) || 1], [h - m.b, m.t]).nice();
+  const step = Math.ceil(rows.length / Math.max(3, Math.floor(w / 60)));
+  axes(f, x, y, k => monFmt(new Date(k + '-01')), a => a.tickValues(x.domain().filter((_, i) => (rows.length - 1 - i) % step === 0)));
+  const pid = 'ap-hatch-' + Math.random().toString(36).slice(2, 8);
+  const pat = svg.append('defs').append('pattern').attr('id', pid).attr('patternUnits', 'userSpaceOnUse').attr('width', 5).attr('height', 5).attr('patternTransform', 'rotate(45)');
+  pat.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 5).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+  d3.stack().keys(keys)(rows).forEach((layer, i) => {
+    const g = svg.append('g');
+    g.selectAll('rect.fill').data(layer).join('rect').attr('class', 'fill').attr('x', r => x(r.data.maand)).attr('width', x.bandwidth()).attr('rx', 2).attr('y', r => y(r[1])).attr('height', r => y(r[0]) - y(r[1])).style('fill', keyColor(d, keys[i]));
+    if (bikeKeys(d).indexOf(keys[i]) % 2 === 1) g.selectAll('rect.hatch').data(layer).join('rect').attr('class', 'hatch').attr('x', r => x(r.data.maand)).attr('width', x.bandwidth()).attr('rx', 2).attr('y', r => y(r[1])).attr('height', r => y(r[0]) - y(r[1])).style('fill', 'url(#' + pid + ')');
+  });
+  hover(f, px => { const r = rows[Math.max(0, Math.min(rows.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (r) f.show(px, [monFmt(new Date(r.maand + '-01')), 'Totaal ' + num(+d3.sum(keys, k => r[k]).toFixed(1)) + ' uur', ...keys.filter(k => r[k] > 0).map(k => k + ' ' + num(r[k]) + ' uur')]); }, rows.map(r => x(r.maand) + x.bandwidth() / 2));
+});
+
+dash.draw('cum', el => {
+  const d = state(el, 'cumkm'); if (!d) return;
+  const years = [...d3.group(d, r => r.jaar)];
+  const f = frame(el, 'Opgetelde fietskilometers per jaar'), {svg, w, h, m} = f; m.l = 44; m.r = 44;
+  const x = d3.scaleLinear([1, 366], [m.l, w - m.r]), y = d3.scaleLinear([0, d3.max(d, r => r.km) || 1], [h - m.b, m.t]).nice();
+  const starts = [1, 61, 122, 183, 245, 306], names = ['jan','mrt','mei','jul','sep','nov'];
+  axes(f, x, y, v => names[starts.indexOf(v)], a => a.tickValues(starts));
+  years.forEach(([, rows], i) => svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.dag)).y(r => y(r.km)).curve(d3.curveStepAfter)).style('fill', 'none').style('stroke', dash.colors[i % dash.colors.length]).style('stroke-width', 2).style('stroke-dasharray', DASH[i % 3] || null));
+  endLabels(svg, years.map(([yr, rows]) => ({y: y(rows[rows.length - 1].km), label: yr})), w - m.r + 4);
+  hover(f, px => { const day = Math.round(x.invert(px)); if (day < 1 || day > 366) return f.hide();
+    const date = nl.utcFormat('%e %b')(new Date(Date.UTC(2025, 0, day)));
+    f.show(px, ['t/m ' + date, ...years.map(([yr, rows]) => { const past = rows.filter(r => r.dag <= day); return yr + ': ' + num(past.length ? past[past.length - 1].km : 0) + ' km'; })]); }, d3.range(1, 367, 7).map(v => x(v)));
+});
+
+dash.draw('speed', el => {
+  const d = state(el, 'speed'); if (!d) return;
+  const rows = d.filter(r => r.maand >= cutoff().slice(0, 7)).map(r => ({...r, t: new Date(r.maand + '-01')}));
+  if (!rows.length) { el.textContent = 'Geen wegritten in deze periode.'; return; }
+  const f = frame(el, 'Gemiddelde snelheid op de weg per maand'), {svg, w, h, m} = f;
+  const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l + 8, w - m.r - 8]);
+  const ext = d3.extent(rows, r => r.snelheid), y = d3.scaleLinear([ext[0] - 1, ext[1] + 1], [h - m.b, m.t]).nice();
+  axes(f, x, y, monFmt, a => a.ticks(Math.min(rows.length, Math.max(3, Math.floor(w / 110)))));
+  svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r.snelheid))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+  svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.t)).attr('cy', r => y(r.snelheid)).attr('r', 3.5).style('fill', dash.colors[0]);
+  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [monFmt(r.t), num(r.snelheid) + ' km/u', r.ritten + ' ritten']); }, rows.map(r => x(r.t)));
+});
+
+for (const [name, col, unit, label] of [['watt', 'watt', 'W', 'Gemiddeld vermogen per rit'], ['hr', 'hartslag', 'slagen/min', 'Gemiddelde hartslag per rit'], ['eff', 'per_slag', 'W per slag', 'Vermogen per hartslag per rit']]) {
+  dash.draw(name, el => {
+    const d = state(el, 'perf'); if (!d) return;
+    const rows = d.filter(r => r[col] != null).map(r => ({...r, t: new Date(r.datum)}));
+    if (!rows.length) { el.textContent = 'Geen metingen gevonden.'; return; }
+    rows.forEach((r, i) => { const part = rows.slice(Math.max(0, i - 6), i + 1); r.gem = d3.mean(part, p => p[col]); });
+    const f = frame(el, label), {svg, w, h, m} = f;
+    const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l + 6, w - m.r - 6]);
+    const [lo, hi] = d3.extent(rows, r => r[col]), pad = (hi - lo) * 0.1 || 1;
+    const y = d3.scaleLinear([lo - pad, hi + pad], [h - m.b, m.t]).nice();
+    const fmt = nl.utcFormat('%e %b');
+    axes(f, x, y, fmt, a => a.ticks(Math.max(3, Math.floor(w / 110))));
+    svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.t)).attr('cy', r => y(r[col])).attr('r', 3).style('fill', dash.colors[0]).style('opacity', .5);
+    svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r.gem))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5);
+    hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), r.naam, num(r[col]) + ' ' + unit]); }, rows.map(r => x(r.t)));
+  });
+}
+
+const RACE = Date.UTC(2027, 5, 3), GOAL_LO = 10, GOAL_HI = 12;
+const daysLeft = () => { const t = new Date(); return Math.round((RACE - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
+dash.draw('cd-days', el => { const d = daysLeft(); el.textContent = d > 0 ? d.toLocaleString('nl-NL') : '0'; });
+dash.draw('cd-weeks', el => { const d = daysLeft(); el.textContent = d > 0 ? 'ruim ' + Math.floor(d / 7) + ' weken training' : 'de dag is daar'; });
+dash.draw('a-uren-status', el => { const s = dash.data('alpe'); if (s.status !== 'ok' || !s.data[0]) { el.textContent = '—'; return; } const u = s.data[0].uren;
+  el.textContent = u < GOAL_LO ? 'eronder' : u > GOAL_HI ? 'erboven' : 'binnen het doel';
+  el.style.color = u < GOAL_LO ? 'var(--color-warn)' : 'var(--color-ok)'; });
+const HM_GOAL = 2200;
+dash.draw('a-maxbar', el => { const s = dash.data('alpe'); const v = s.status === 'ok' && s.data[0] ? s.data[0].max : 0; const i = document.createElement('i'); i.style.width = Math.min(100, v / HM_GOAL * 100) + '%'; el.replaceChildren(i); el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Meeste hoogtemeters in één rit ten opzichte van ' + HM_GOAL.toLocaleString('nl-NL') + ' meter'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', String(HM_GOAL)); el.setAttribute('aria-valuenow', String(v)); });
+for (const [name, col] of [['a-uren', 'uren'], ['a-hm', 'hm'], ['a-max', 'max']])
+  dash.draw(name, el => { const d = state(el, 'alpe'); if (d) el.textContent = num(d[0][col]); });
+for (const [name, col, unit, c] of [['w-hm', 'hm', 'm', 0]]) {
+  dash.draw(name, el => {
+    const d = state(el, 'weken'); if (!d) return;
+    const f = frame(el, col === 'uren' ? 'Trainingsuren per week' : 'Hoogtemeters per week'), {svg, w, h, m} = f;
+    const x = d3.scaleBand(d.map(r => r.tot), [m.l, w - m.r]).padding(.25);
+    const y = d3.scaleLinear([0, col === 'uren' ? Math.max(13, d3.max(d, r => r.uren)) : d3.max(d, r => r[col]) || 1], [h - m.b, m.t]).nice();
+    const step = Math.ceil(d.length / Math.max(3, Math.floor(w / 70))), fmt = nl.utcFormat('%e %b');
+    axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => (d.length - 1 - i) % step === 0)));
+    if (col === 'uren') svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(12)).attr('height', y(10) - y(12)).style('fill', 'var(--color-ok)').style('opacity', .25);
+    svg.selectAll('rect.bar').data(d).join('rect').attr('class', 'bar').attr('rx', 2).attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r[col])).attr('height', r => y(0) - y(r[col])).style('fill', dash.colors[c]);
+    hover(f, px => { const r = d[Math.max(0, Math.min(d.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (r) f.show(px, ['week tot en met ' + dayFmt(new Date(r.tot)), num(r[col]) + ' ' + unit]); }, d.map(r => x(r.tot) + x.bandwidth() / 2));
+  });
+}
+
+const trendRow = (el, id) => { const d = state(el, 'trend'); return d ? d.find(r => r.id === id) || null : undefined; };
+const fmt2 = v => v == null ? '—' : v.toLocaleString('nl-NL', {maximumFractionDigits: 2});
+for (const [id, f] of [['watt', num], ['hartslag', num], ['per_slag', fmt2], ['doelweken', num], ['hmweek', num], ['vorm', num], ['cum', num], ['snelheid', num], ['Filante', num], ['Rave', num]]) {
+  dash.draw('t-' + id, el => { const r = trendRow(el, id); if (r !== undefined) el.textContent = r && r.nu != null ? f(r.nu) : '—'; });
+  dash.draw('e-' + id, el => { const r = trendRow(el, id); if (r !== undefined) el.textContent = r && r.eerder != null ? f(r.eerder) : '—'; });
+}
+for (const [id, up, down] of [['watt', 'hoger dan', 'lager dan'], ['hartslag', 'hoger dan', 'lager dan'], ['per_slag', 'hoger dan', 'lager dan'], ['cum', 'meer dan', 'minder dan'], ['snelheid', 'hoger dan', 'lager dan']]) {
+  dash.draw('d-' + id, el => {
+    const r = trendRow(el, id); if (r === undefined) return;
+    if (!r || r.nu == null || r.eerder == null) { el.textContent = '—'; return; }
+    const rel = (r.nu - r.eerder) / (Math.abs(r.eerder) || 1);
+    el.textContent = Math.abs(rel) < 0.02 ? 'ongeveer gelijk aan' : rel > 0 ? up : down;
+  });
+}
+dash.draw('dt-hmweek', el => { const r = trendRow(el, 'hmweek'); if (r !== undefined) el.textContent = r && r.datum ? dayFmt(new Date(r.datum)) : '—'; });
+dash.draw('dt-snelheid', el => { const r = trendRow(el, 'snelheid'); if (r !== undefined) el.textContent = r && r.datum ? nl.utcFormat('%B %Y')(new Date(r.datum + '-01')) : '—'; });
+dash.draw('vormkies', el => {
+  const s = dash.data('trend'), r = s.status === 'ok' ? s.data.find(x => x.id === 'vorm') : null;
+  el.parentElement.querySelectorAll('[data-vorm]').forEach(n => { n.hidden = !r || r.nu == null || (n.dataset.vorm === 'plus') !== (r.nu >= 0); });
+});
+
+dash.draw('route', el => {
+  const d = state(el, 'weken'); if (!d) return;
+  const day = 864e5, t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const nFuture = Math.max(0, Math.ceil((RACE - today) / (7 * day)));
+  const weeks = d.map(r => ({tot: r.tot, uren: r.uren, past: true}))
+    .concat(Array.from({length: nFuture}, (_, k) => ({tot: new Date(Math.min(RACE, today + (k + 1) * 7 * day)).toISOString().slice(0, 10), uren: null, past: false})));
+  const f = frame(el, 'Trainingsuren per week van de laatste 12 weken en de weken tot 3 juni 2027. Weken binnen het doel zijn in de accentkleur, weken eronder grijs.'), {svg, w, h, m} = f; m.r = 16;
+  const x = d3.scaleBand(weeks.map(r => r.tot), [m.l, w - m.r]).paddingInner(.22);
+  const y = d3.scaleLinear([0, Math.max(14, d3.max(d, r => r.uren) || 0)], [h - m.b, m.t + 18]).nice();
+  const fmt = nl.utcFormat('%e %b'), every = Math.max(1, Math.ceil(weeks.length / Math.max(3, Math.floor(w / 80))));
+  axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => (weeks.length - 1 - i) % every === 0)));
+  svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI)).style('fill', 'var(--color-ok)').style('opacity', .24);
+  svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 10 tot 12 uur');
+  svg.selectAll('rect.past').data(weeks.filter(r => r.past)).join('rect').attr('class', 'past').attr('rx', 2)
+    .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r.uren)).attr('height', r => y(0) - y(r.uren))
+    .style('fill', r => r.uren >= GOAL_LO ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+  svg.selectAll('rect.future').data(weeks.filter(r => !r.past)).join('rect').attr('class', 'future').attr('rx', 2)
+    .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI))
+    .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)').style('stroke-dasharray', '2 2');
+  if (nFuture) {
+    const xNow = x(weeks[d.length].tot) - x.step() * x.paddingInner() / 2;
+    svg.append('line').attr('x1', xNow).attr('x2', xNow).attr('y1', m.t).attr('y2', h - m.b).style('stroke', 'var(--color-fg)').style('stroke-width', 1);
+    svg.append('text').attr('class', 'ap-strong').attr('x', xNow + 4).attr('y', m.t + 8).text('vandaag');
+    const last = weeks[weeks.length - 1];
+    svg.append('text').attr('class', 'ap-strong').attr('x', x(last.tot) + x.bandwidth()).attr('y', m.t + 8).attr('text-anchor', 'end').text('3 juni');
+  }
+  hover(f, px => { const r = weeks[Math.max(0, Math.min(weeks.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (!r) return;
+    f.show(px, r.past ? ['week tot en met ' + dayFmt(new Date(r.tot)), num(r.uren) + ' uur, ' + (r.uren < GOAL_LO ? 'onder het doel' : r.uren > GOAL_HI ? 'boven het doel' : 'binnen het doel')] : ['week tot en met ' + dayFmt(new Date(r.tot)), 'nog te rijden']); },
+    weeks.map(r => x(r.tot) + x.bandwidth() / 2));
+});
+
+const TSB_ZONES = [[10, 60, 'te fris, conditie zakt'], [-10, 10, 'goede vorm'], [-30, -10, 'productief trainen'], [-90, -30, 'risico op overbelasting']];
+const tsbZone = v => v == null ? '—' : v > 10 ? 'te fris, conditie zakt' : v >= -10 ? 'goede vorm' : v >= -30 ? 'productief trainen' : 'risico op overbelasting';
+for (const [name, field] of [['v-ctl', 'ctl'], ['v-atl', 'atl'], ['v-tsb', 'tsb']])
+  dash.draw(name, el => { const d = state(el, 'vormnu'); if (d) el.textContent = d[0] && d[0][field] != null ? (field === 'tsb' && d[0][field] > 0 ? '+' : '') + num(d[0][field]) : '—'; });
+dash.draw('v-tsb-zone', el => { const s = dash.data('vormnu'); el.textContent = s.status === 'ok' && s.data[0] ? tsbZone(s.data[0].tsb) : '—'; });
+for (const [name, field, f] of [['pn-gereden', 'gereden', num], ['pn-gepland', 'gepland', num], ['pn-gepland2', 'gepland', num], ['pn-gereden2', 'gereden', num], ['pn-uren', 'uren', num], ['pn-fase', 'fase', v => String(v).toLowerCase()]])
+  dash.draw(name, el => { const d = state(el, 'plannu'); if (d) el.textContent = d[0] && d[0][field] != null ? f(d[0][field]) : '—'; });
+dash.draw('u-ftp', el => { const d = state(el, 'zones'); if (d) el.textContent = d[0] && d[0].ftp != null ? num(d[0].ftp) : '—'; });
+dash.draw('u-factor', el => { const d = state(el, 'tss'); if (d) el.textContent = d[0] ? d[0].factor.toLocaleString('nl-NL', {maximumFractionDigits: 2}) : '—'; });
+
+dash.draw('tsb', el => {
+  const d = state(el, 'fitness'); if (!d) return;
+  const from = cutoff() < '2025-03-01' ? '2025-03-01' : cutoff();
+  const rows = d.filter(r => r.datum >= from).map(r => ({...r, t: new Date(r.datum)}));
+  if (!rows.length) { el.textContent = 'Geen gegevens in deze periode.'; return; }
+  const f = frame(el, 'Lijngrafiek van je vorm (TSB) met zones voor goede vorm, productief trainen en risico'), {svg, w, h, m} = f; m.r = w < 480 ? 8 : 12;
+  const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l, w - m.r]);
+  const [lo, hi] = d3.extent(rows, r => r.vorm);
+  const y = d3.scaleLinear([Math.min(-35, lo - 5), Math.max(20, hi + 5)], [h - m.b, m.t]).nice();
+  axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
+  const fills = {'goede vorm': 'var(--color-ok)', 'productief trainen': 'color-mix(in srgb, var(--color-fg) 30%, transparent)', 'risico op overbelasting': 'var(--color-warn)', 'te fris, conditie zakt': 'color-mix(in srgb, var(--color-fg) 12%, transparent)'};
+  TSB_ZONES.forEach(([a, b, label]) => {
+    const top = y(Math.min(b, y.domain()[1])), bot = y(Math.max(a, y.domain()[0])); if (bot <= top) return;
+    svg.insert('rect', ':first-child').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', top).attr('height', bot - top).style('fill', fills[label]).style('opacity', label === 'goede vorm' || label === 'risico op overbelasting' ? .16 : .5);
+    if (bot - top > 16) svg.append('text').attr('x', m.l + 6).attr('y', top + 13).text(label);
+  });
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)');
+  svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r.vorm))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), 'Vorm (TSB) ' + (r.vorm > 0 ? '+' : '') + num(r.vorm), tsbZone(r.vorm)]); }, rows.filter((_, k) => (rows.length - 1 - k) % 7 === 0).map(r => x(r.t)));
+});
+
+dash.draw('plan', el => {
+  const d = state(el, 'plan'); if (!d || !d.length) return;
+  const f = frame(el, 'Staafgrafiek van geplande en gereden trainingsbelasting per week tot 3 juni 2027, per fase'), {svg, w, h, m} = f; m.t = 24; m.r = 12;
+  const x = d3.scaleBand(d.map(r => r.maandag), [m.l, w - m.r]).paddingInner(.2);
+  const y = d3.scaleLinear([0, d3.max(d, r => Math.max(r.gepland, r.gereden || 0)) || 1], [h - m.b, m.t]).nice();
+  const fmt = nl.utcFormat('%e %b'), every = Math.max(1, Math.ceil(d.length / Math.max(3, Math.floor(w / 80))));
+  axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => i % every === 0)));
+  const phases = []; d.forEach(r => { const last = phases[phases.length - 1]; if (last && last.fase === r.fase) last.end = r.maandag; else phases.push({fase: r.fase, start: r.maandag, end: r.maandag}); });
+  phases.forEach((p, i) => {
+    const x0 = x(p.start) - x.step() * x.paddingInner() / 2, x1 = x(p.end) + x.bandwidth() + x.step() * x.paddingInner() / 2;
+    if (i % 2 === 0) svg.insert('rect', ':first-child').attr('x', x0).attr('width', x1 - x0).attr('y', m.t - 20).attr('height', h - m.b - m.t + 20).style('fill', 'color-mix(in srgb, var(--color-fg) 5%, transparent)');
+    if (x1 - x0 > 46) svg.append('text').attr('class', 'ap-strong').attr('x', x0 + 4).attr('y', m.t - 8).text(p.fase);
+  });
+  svg.selectAll('rect.gepland').data(d).join('rect').attr('class', 'gepland').attr('rx', 2)
+    .attr('x', r => x(r.maandag)).attr('width', x.bandwidth()).attr('y', r => y(r.gepland)).attr('height', r => y(0) - y(r.gepland))
+    .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 55%, transparent)').style('stroke-dasharray', r => r.rust ? '2 2' : null);
+  const inner = Math.max(2, x.bandwidth() * 0.6), off = (x.bandwidth() - inner) / 2;
+  svg.selectAll('rect.gereden').data(d.filter(r => r.gereden != null)).join('rect').attr('class', 'gereden').attr('rx', 1)
+    .attr('x', r => x(r.maandag) + off).attr('width', inner).attr('y', r => y(r.gereden)).attr('height', r => y(0) - y(r.gereden)).style('fill', dash.colors[0]);
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const cur = d.filter(r => Date.parse(r.maandag) <= today).pop();
+  if (cur) { const cx = x(cur.maandag) + x.bandwidth() / 2; svg.append('text').attr('class', 'ap-strong').attr('x', cx).attr('y', y(Math.max(cur.gepland, cur.gereden || 0)) - 6).attr('text-anchor', 'middle').text('nu'); }
+  hover(f, px => { const r = d[Math.max(0, Math.min(d.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (!r) return;
+    f.show(px, ['Week ' + r.week + ', vanaf ' + dayFmt(new Date(r.maandag)), r.fase + (r.rust ? ', rustweek' : ''), 'Gepland ' + num(r.gepland) + ' TSS, ongeveer ' + num(r.uren) + ' uur', r.gereden == null ? 'Nog te rijden' : 'Gereden ' + num(r.gereden) + ' TSS']); },
+    d.map(r => x(r.maandag) + x.bandwidth() / 2));
+});
+
+function body(el, id, keys, cols, sortFn) {
+  const s = dash.data(id);
+  el.replaceChildren();
+  if (s.status !== 'ok') { const td = el.insertRow().insertCell(); td.colSpan = cols; td.textContent = s.status === 'error' ? 'Kon niet laden' : '—'; return; }
+  (sortFn ? [...s.data].sort(sortFn) : s.data).forEach(r => { const tr = el.insertRow(); tr.dataset.key = r[keys[0]]; keys.slice(cols === keys.length ? 0 : 1).forEach(k => { tr.insertCell().textContent = r[k] == null ? '—' : String(r[k]); }); });
+}
+const PW_DUR = [['GreatestPower1min', '1 min'], ['GreatestPower5min', '5 min'], ['GreatestPower20min', '20 min'], ['GreatestPower1hr', '1 uur']], PW_YEARS = [new Date().getFullYear() - 2, new Date().getFullYear() - 1, new Date().getFullYear()];
+dash.draw('pw-status', el => { const s = window.sfBestStatus; el.textContent = !s ? '' : s.todo ? 'Verwerkt: ' + s.done + ' van ' + s.total + ' ritten; de rest volgt bij je volgende bezoeken.' : 'Alle ' + s.total + ' ritten met vermogen zijn verwerkt.'; });
+const pwColor = yr => dash.colors[PW_YEARS.indexOf(yr) % dash.colors.length];
+dash.draw('legpw', el => { const s = dash.data('best'); if (s.status !== 'ok') { el.textContent = '—'; return; } legend(el, PW_YEARS.filter(y => s.data.some(r => r.jaar === y)).map(y => [String(y), pwColor(y)])); });
+for (const [sport, label] of [['Ride', 'weg'], ['GravelRide', 'gravel']]) {
+  dash.draw('pw-' + sport, el => {
+    const d = state(el, 'best'); if (!d) return;
+    const rows = d.filter(r => r.sport === sport && r.watt != null).map(r => ({...r, watt: +r.watt}));
+    if (!rows.length) { el.textContent = 'Geen records gevonden.'; return; }
+    const f = frame(el, 'Staafgrafiek van het beste vermogen per duur en per jaar, ' + label), {svg, w, h, m} = f; m.t = 20;
+    const years = PW_YEARS.filter(y => rows.some(r => r.jaar === y));
+    const x0 = d3.scaleBand(PW_DUR.map(p => p[1]), [m.l, w - m.r]).paddingInner(.25);
+    const x1 = d3.scaleBand(years, [0, x0.bandwidth()]).padding(.12);
+    const y = d3.scaleLinear([0, d3.max(rows, r => r.watt) || 1], [h - m.b, m.t]).nice();
+    axes(f, x0, y);
+    const cells = PW_DUR.flatMap(([t, l]) => years.map(yr => { const r = rows.find(q => q.type === t && q.jaar === yr); return {dur: l, jaar: yr, watt: r ? r.watt : null}; })).filter(c => c.watt != null);
+    svg.selectAll('rect.pw').data(cells).join('rect').attr('class', 'pw').attr('rx', 2)
+      .attr('x', c => x0(c.dur) + x1(c.jaar)).attr('width', x1.bandwidth()).attr('y', c => y(c.watt)).attr('height', c => y(0) - y(c.watt)).style('fill', c => pwColor(c.jaar));
+    if (x1.bandwidth() >= 26) svg.selectAll('text.pwv').data(cells).join('text').attr('class', 'pwv').attr('text-anchor', 'middle')
+      .attr('x', c => x0(c.dur) + x1(c.jaar) + x1.bandwidth() / 2).attr('y', c => y(c.watt) - 4).text(c => num(c.watt));
+    hover(f, px => { const k = Math.max(0, Math.min(PW_DUR.length - 1, Math.floor((px - x0.range()[0]) / x0.step()))), dur = PW_DUR[k][1];
+      f.show(px, [label[0].toUpperCase() + label.slice(1) + ', ' + dur, ...years.map(yr => { const c = cells.find(q => q.dur === dur && q.jaar === yr); return yr + ': ' + (c ? num(c.watt) + ' W' : 'geen record'); })]); },
+      PW_DUR.map(p => x0(p[1]) + x0.bandwidth() / 2));
+  });
+}
+let recentSort = {col: 'datum', dir: -1};
+dash.draw('recent', el => body(el, 'recent', ['id', 'naam', 'datum', 'km', 'minuten', 'snelheid', 'effort'], 6, (a, b) => {
+  const x = a[recentSort.col], y = b[recentSort.col];
+  if (x == null) return 1; if (y == null) return -1;
+  return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'nl')) * recentSort.dir;
+}));
+function markSort() {
+  document.querySelectorAll('.ap-sort').forEach(b => { const th = b.closest('th'); if (!th) return;
+    if (b.dataset.sort === recentSort.col) th.setAttribute('aria-sort', recentSort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+}
+document.querySelectorAll('.ap-sort').forEach(b => b.addEventListener('click', () => {
+  const col = b.dataset.sort;
+  recentSort = recentSort.col === col ? {col, dir: -recentSort.dir} : {col, dir: col === 'naam' ? 1 : -1};
+  markSort(); dash.draw('recent');
+}));
+markSort();
+
+const sel = document.querySelector('#tv-period');
+if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
+</script>
+
+<footer class="sf-foot">Gegevens van Strava. Schattingen (TSS, fitheid, vorm, plan en vermogensrecords) zijn eigen berekeningen.</footer>
+<script>dash.start();</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+</body>
+</html>

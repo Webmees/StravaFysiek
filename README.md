@@ -24,4 +24,7 @@ De datasets bevatten alleen de vraag aan Strava, geen trainingsgegevens. Die wor
 
 ## Draaien
 
-De pagina is geen losse website: hij gebruikt de runtime van het Claude-dashboardtype (`dash.data`, `dash.calc`, `dash.draw`, `dash.loader`). Hij werkt dus alleen als dashboard-artifact in Claude, met de Strava-connector gekoppeld. Het live dashboard staat op https://claude.ai/artifact/L5r7SQTWfmR3wZCjsKPXUY (alleen zichtbaar voor de eigenaar).
+Er zijn twee versies:
+
+- **In Claude** (`dashboard/`): gebruikt de runtime van het Claude-dashboardtype en de Strava-connector. Het live dashboard staat op https://claude.ai/artifact/L5r7SQTWfmR3wZCjsKPXUY (alleen zichtbaar voor de eigenaar).
+- **Losse website en telefoonapp** (`app/`): draait op Cloudflare Workers met inloggen via Strava. Zie [app/README.md](app/README.md) voor het instellen.
