@@ -1,0 +1,15 @@
+{
+  // Cloudflare-instellingen voor de losse dashboard-app.
+  // Geheimen (STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, SESSION_KEY, ALLOWED_ATHLETE_ID)
+  // staan NIET hier maar in het Cloudflare-dashboard of via `wrangler secret put`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "strava-fysiek",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,84 @@
+/* Thema voor de losse app: vervangt de variabelen die Claude normaal levert. Donker standaard, hoog contrast. */
+:root {
+  color-scheme: dark;
+  --color-bg: #0d0f12;
+  --color-fg: #f4f5f7;
+  --color-ok: #3ddc84;
+  --color-warn: #ff8a70;
+  --sf-c1: #5cc8ff;
+  --sf-c2: #ffb84d;
+  --sf-c3: #c9a2ff;
+  --sf-c4: #ff7ab8;
+  --sf-strava: #fc4c02;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cds-font-size-title: 1.75rem;
+  --cds-font-size-heading: 1.3rem;
+  --cds-font-size-body: 1rem;
+  --cds-font-size-small: .8125rem;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px;
+  --cds-gap-sm: 8px;
+  --cds-gap-md: 12px;
+  --cds-gap-lg: 16px;
+  --cds-gap-xl: 24px;
+  --cds-pad-sm: 6px;
+  --cds-pad-md: 10px;
+  --cds-pad-lg: 14px;
+  --cds-radius: 8px;
+  --cds-border: color-mix(in srgb, var(--color-fg) 22%, transparent);
+  --cds-surface-popover: #1a1e24;
+  --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, .45);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --color-bg: #fbfbfa;
+    --color-fg: #14161a;
+    --color-ok: #12803f;
+    --color-warn: #c2410c;
+    --sf-c1: #1667c7;
+    --sf-c2: #b86a00;
+    --sf-c3: #7442d0;
+    --sf-c4: #be2a74;
+    --cds-surface-popover: #ffffff;
+    --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, .15);
+  }
+}
+
+html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-anthropic-sans);
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+@media (min-width: 900px) { body { padding-inline: 40px; } }
+
+/* balk bovenaan */
+.sf-bar { max-width: 1720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: var(--cds-font-size-small); color: color-mix(in srgb, var(--color-fg) 82%, transparent); padding-bottom: 8px; }
+.sf-actions { display: flex; gap: 4px; }
+.sf-actions button, .sf-actions a { all: unset; cursor: pointer; padding: 8px 10px; min-height: 24px; border-radius: 6px; color: var(--color-fg);
+  border: 1px solid var(--cds-border); font-size: var(--cds-font-size-small); line-height: 24px; }
+.sf-actions button:focus-visible, .sf-actions a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.sf-foot { max-width: 1720px; margin: 40px auto 0; font-size: var(--cds-font-size-small); color: color-mix(in srgb, var(--color-fg) 82%, transparent);
+  border-top: 1px solid var(--cds-border); padding-top: 12px; }
+
+/* inlogscherm */
+body[data-auth="uit"] .ap, body[data-auth="uit"] .sf-bar, body[data-auth="uit"] .sf-foot { display: none; }
+.sf-login { max-width: 34rem; margin: 18vh auto 0; display: flex; flex-direction: column; gap: 16px; line-height: 1.5; }
+.sf-login h1 { font-size: 2rem; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+.sf-login p { margin: 0; }
+.sf-login[hidden], .sf-error[hidden] { display: none; }
+.sf-error { color: var(--color-warn); }
+.sf-strava { align-self: flex-start; background: var(--sf-strava); color: #fff; text-decoration: none; font-weight: 600; padding: 14px 22px; border-radius: 8px; }
+.sf-strava:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+
+/* onderdelen die de Claude-runtime normaal levert */
+.dash-select { font: inherit; font-size: var(--cds-font-size-small); color: var(--color-fg); background: var(--color-bg);
+  border: 1px solid var(--cds-border); border-radius: 6px; padding: 6px 8px; }
+.dash-skeleton { color: transparent !important; background: color-mix(in srgb, var(--color-fg) 9%, transparent); border-radius: 4px;
+  animation: sf-pulse 1.4s ease-in-out infinite; }
+@keyframes sf-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .dash-skeleton { animation: none; } }

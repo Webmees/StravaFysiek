@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Op weg naar Alpe d'HuZes</title>
+<meta name="description" content="Trainingsdashboard richting Alpe d'HuZes, live uit Strava.">
+<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<script src="/vendor/d3.min.js"></script>
+<script src="/runtime.js"></script>
+<script src="/strava.js"></script>
+</head>
+<body>
+<!-- Gemaakt door app/scripts/build-page.py uit dashboard/index.html (de Claude-versie). Niet met de hand aanpassen. -->
+<div class="sf-login" id="sf-login" hidden>
+  <h1>Op weg naar Alpe d'HuZes</h1>
+  <p>Log in met Strava om je trainingsdashboard te zien. Je gegevens blijven tussen jou en Strava; deze site bewaart niets op een server.</p>
+  <p class="sf-error" id="sf-login-error" hidden></p>
+  <a class="sf-strava" href="/auth/login">Inloggen met Strava</a>
+</div>
+<nav class="sf-bar" aria-label="App">
+  <span class="sf-status" id="sf-status" aria-live="polite">Gegevens laden uit Strava…</span>
+  <span class="sf-actions"><button type="button" id="sf-refresh">Vernieuwen</button><a href="/auth/logout" id="sf-logout">Uitloggen</a></span>
+</nav>
