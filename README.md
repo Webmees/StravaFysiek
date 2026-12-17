@@ -21,6 +21,7 @@ De datasets bevatten alleen de vraag aan Strava, geen trainingsgegevens. Die wor
 | `bikes` | `get_gear` + `search_activities` | Welke rit op welke fiets (Filante, Rave) |
 | `best` | `get_athlete_best_efforts` | Beste vermogen per jaar |
 | `zones` | `get_athlete_zones` | Huidige FTP |
+| `profiel` | `get_athlete_profile` | Gewicht, voor watt per kilo en de voorspelde klimtijd op Alpe d'Huez |
 
 ## Draaien
 
