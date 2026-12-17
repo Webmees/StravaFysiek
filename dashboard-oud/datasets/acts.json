@@ -1,0 +1,14 @@
+{
+  "title": "Strava-activiteiten",
+  "description": "Al je activiteiten sinds 1 januari 2025.",
+  "source": {
+    "kind": "call",
+    "connector": "Strava",
+    "tool": "list_activities",
+    "args": {
+      "first": 100,
+      "range_start": "2025-01-01T00:00:00",
+      "use_preferred_units": true
+    }
+  }
+}
