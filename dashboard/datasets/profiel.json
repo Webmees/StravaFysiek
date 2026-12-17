@@ -1,0 +1,10 @@
+{
+  "title": "Strava-profiel (gewicht)",
+  "description": "Je gewicht uit je Strava-profiel, voor watt per kilo en de klimvoorspelling.",
+  "source": {
+    "kind": "call",
+    "connector": "Strava",
+    "tool": "get_athlete_profile",
+    "args": {}
+  }
+}

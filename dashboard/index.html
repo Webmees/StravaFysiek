@@ -97,6 +97,7 @@
 .ap-details{margin-top:var(--cds-gap-lg);border-block:1px solid var(--ap-line);padding:var(--cds-pad-md) 0;font-size:var(--cds-font-size-body);line-height:1.5}
 .ap-details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
 .ap-details p{margin-top:var(--cds-gap-sm);max-width:72ch}
+.ap-ledger-klim{border-top:none}
 </style>
 <div class="ap">
   <header class="ap-hero" id="hero">
@@ -200,6 +201,25 @@
       <p><b>Afbouw en rit</b> (week 23 tot 25): minder volume, korte prikkels, fris aan de start.</p>
     </div>
     <p class="ap-muted">Het plan begint bij je gemiddelde belasting in de vier weken voor 14 december, groeit drie weken met 4 procent per week en neemt dan een rustweek op 60 procent. Een week gaat nooit boven 12 uur. Dit is een eigen opzet, geen plan uit Strava.</p>
+  </section>
+
+  <section class="ap-sec" id="c-klim" data-embeddable>
+    <div class="ap-sec-head">
+      <h2>Alpe d'Huez</h2>
+      <span class="ap-muted">13,8 km en 1.120 hoogtemeters vanaf Bourg-d'Oisans, gemiddeld 8,1 procent</span>
+    </div>
+    <p class="ap-take">Met een FTP van <b data-draw="k-ftp" data-source="klim" data-field="ftp">—</b> watt en <b data-draw="k-gew" data-source="klim" data-field="gewicht">—</b> kg weeg je <b data-draw="k-wkg" data-source="klim" data-field="wkg">—</b> watt per kilo. Op 80 procent van je FTP (<b data-draw="k-prust" data-source="klim" data-field="p_rustig">—</b> watt) duurt één beklimming ongeveer <b data-draw="k-trust" data-source="klim" data-field="t_rustig_txt">—</b>; als je alles geeft op 95 procent (<b data-draw="k-phard" data-source="klim" data-field="p_hard">—</b> watt) ongeveer <b data-draw="k-thard" data-source="klim" data-field="t_hard_txt">—</b>.</p>
+    <div class="ap-ledger ap-ledger-klim">
+      <div class="ap-fig"><span class="ap-fig-label">Watt per kilo</span><span class="ap-fig-val" data-draw="k-wkg2" data-source="klim" data-field="wkg">—</span><span class="ap-fig-sub">FTP gedeeld door je gewicht</span></div>
+      <div class="ap-fig"><span class="ap-fig-label">Eén klim, rustig</span><span class="ap-fig-val" data-draw="k-trust2" data-source="klim" data-field="t_rustig_txt">—</span><span class="ap-fig-sub">op 80 procent van je FTP</span></div>
+      <div class="ap-fig"><span class="ap-fig-label">Eén klim, alles geven</span><span class="ap-fig-val" data-draw="k-thard2" data-source="klim" data-field="t_hard_txt">—</span><span class="ap-fig-sub">op 95 procent van je FTP</span></div>
+      <div class="ap-fig"><span class="ap-fig-label">Twee beklimmingen</span><span class="ap-fig-val" data-draw="k-twee" data-source="klim" data-field="twee_txt">—</span><span class="ap-fig-sub">rustig, met afdalingen en pauzes</span></div>
+    </div>
+    <p class="ap-take">Hoe vaak haal je hem? Eén ronde (klimmen op 80 procent, afdalen en een korte pauze) kost ongeveer <b data-draw="k-ronde" data-source="klim" data-field="ronde_txt">—</b>. Je doel van twee beklimmingen is dus een dag van ongeveer <b data-draw="k-twee2" data-source="klim" data-field="twee_txt">—</b> op de fiets; elke extra beklimming kost zo'n <b data-draw="k-ronde2" data-source="klim" data-field="ronde_txt">—</b> meer.</p>
+    <h3>Klimtijd bij ander vermogen</h3>
+    <p class="ap-muted">Zo verandert je tijd als je FTP stijgt of daalt. De stip is je huidige FTP.</p>
+    <div class="ap-chart" data-draw="klimcurve" data-source="klimcurve">—</div>
+    <p class="ap-muted">Je gewicht en FTP komen uit Strava. De tijden zijn een schatting met een natuurkundig model: fiets en kleding samen 10 kg, rolweerstand 0,005, luchtweerstand van een klimhouding op de hoods (CdA 0,40 m²), lucht op ongeveer 1.000 meter hoogte en windstil. Een afdaling met pauze rekent als 45 minuten. Op de dag zelf telt ook hoe je je energie verdeelt en of het warm is.</p>
   </section>
 
   <section class="ap-sec" id="sec-vorm">
@@ -477,6 +497,28 @@ dash.calc('alpe', {title: 'Stand richting Alpe d\'HuZes', description: 'Weekgemi
   return [{uren: +(four.reduce((s, a) => s + a.seconden, 0) / 3600 / 4).toFixed(1), hm: Math.round(four.filter(a => /Ride$/.test(a.sport)).reduce((s, a) => s + a.hm, 0) / 4), max: Math.round(Math.max(0, ...rides.map(a => a.hm)))}];
 }});
 
+dash.loader('profiel', {description: 'Alleen je gewicht uit je Strava-profiel.', fn: ({answer}) => ({rows: [{gewicht: answer && answer.weight != null ? +answer.weight : null}]})});
+const KLIM = {km: 13.8, hm: 1120, extraKg: 10, crr: 0.005, cda: 0.40, rho: 1.1, eta: 0.975, rondeExtraMin: 45};
+const klimMinuten = (watt, kg) => {
+  const g = 9.81, m = kg + KLIM.extraKg, th = Math.atan(KLIM.hm / (KLIM.km * 1000)), P = watt * KLIM.eta;
+  const need = v => v * m * g * (Math.sin(th) + KLIM.crr * Math.cos(th)) + 0.5 * KLIM.rho * KLIM.cda * v ** 3;
+  let lo = 0.1, hi = 20; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (need(mid) > P) hi = mid; else lo = mid; }
+  return KLIM.km * 1000 / lo / 60;
+};
+const duur = min => { if (min == null) return '—'; const t = Math.round(min), h = Math.floor(t / 60), mm = t % 60; return h ? h + ' uur ' + String(mm).padStart(2, '0') + ' min' : mm + ' min'; };
+dash.calc('klim', {title: 'Voorspelde klimtijd Alpe d\'Huez (geschat)', description: 'Natuurkundig model: 13,8 km, 1.120 hm, fiets en kleding 10 kg, Crr 0,005, CdA 0,40, luchtdichtheid 1,1, 97,5% rendement, windstil. Rustig = 80% FTP, alles geven = 95% FTP. Ronde = rustige klim + 45 min afdalen en pauze; twee beklimmingen = twee rondes. Tijden in minuten.', inputs: ['zones', 'profiel'], fn: (zones, profiel) => {
+  const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null, kg = profiel[0] ? profiel[0].gewicht : null;
+  if (!ftp || !kg) return [{ftp, gewicht: kg, wkg: null, p_rustig: null, t_rustig: null, p_hard: null, t_hard: null, ronde: null, twee: null}];
+  const pr = Math.round(ftp * 0.8), ph = Math.round(ftp * 0.95), tr = klimMinuten(pr, kg), th = klimMinuten(ph, kg);
+  const ronde = tr + KLIM.rondeExtraMin;
+  return [{ftp, gewicht: kg, wkg: +(ftp / kg).toFixed(2), p_rustig: pr, t_rustig: Math.round(tr), p_hard: ph, t_hard: Math.round(th), ronde: Math.round(ronde), twee: Math.round(2 * ronde), t_rustig_txt: duur(tr), t_hard_txt: duur(th), ronde_txt: duur(ronde), twee_txt: duur(2 * ronde)}];
+}});
+dash.calc('klimcurve', {title: 'Klimtijd bij ander vermogen (geschat)', description: 'Hetzelfde model voor 60 tot 120 procent van je FTP, in stappen van 5 procent. Tijden in minuten.', inputs: ['zones', 'profiel'], fn: (zones, profiel) => {
+  const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null, kg = profiel[0] ? profiel[0].gewicht : null;
+  if (!ftp || !kg) return [];
+  const out = []; for (let pc = 60; pc <= 120; pc += 5) { const w = Math.round(ftp * pc / 100); out.push({procent: pc, watt: w, wkg: +(w / kg).toFixed(2), minuten: Math.round(klimMinuten(w, kg))}); }
+  return out;
+}});
 dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddelde van de laatste 7 ritten tegen de 7 ervoor; vorm is conditie min vermoeidheid van vandaag; weken met minstens 10 uur; week met de meeste hoogtemeters; kilometers dit jaar tegen vorig jaar op dezelfde dag van het jaar; snelheid van de laatste maand met wegritten tegen het gemiddelde van de drie maanden met wegritten daarvoor; uren per fiets over de laatste 12 maanden.', inputs: ['perf', 'fitness', 'weken', 'cumkm', 'speed', 'months'], fn: (perf, fitness, weken, cumkm, speed, months) => {
   const mean = v => v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
   const rnd = (v, d) => v == null ? null : +v.toFixed(d);
@@ -795,6 +837,28 @@ dash.draw('plan', el => {
   hover(f, px => { const r = d[Math.max(0, Math.min(d.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (!r) return;
     f.show(px, ['Week ' + r.week + ', vanaf ' + dayFmt(new Date(r.maandag)), r.fase + (r.rust ? ', rustweek' : ''), 'Gepland ' + num(r.gepland) + ' TSS, ongeveer ' + num(r.uren) + ' uur', r.gereden == null ? 'Nog te rijden' : 'Gereden ' + num(r.gereden) + ' TSS']); },
     d.map(r => x(r.maandag) + x.bandwidth() / 2));
+});
+
+for (const [name, field, f] of [['k-ftp', 'ftp', num], ['k-gew', 'gewicht', num], ['k-wkg', 'wkg', v => v.toLocaleString('nl-NL', {minimumFractionDigits: 2, maximumFractionDigits: 2})], ['k-wkg2', 'wkg', v => v.toLocaleString('nl-NL', {minimumFractionDigits: 2, maximumFractionDigits: 2})],
+  ['k-prust', 'p_rustig', num], ['k-phard', 'p_hard', num], ['k-trust', 't_rustig_txt', String], ['k-thard', 't_hard_txt', String], ['k-trust2', 't_rustig_txt', String], ['k-thard2', 't_hard_txt', String],
+  ['k-twee', 'twee_txt', String], ['k-twee2', 'twee_txt', String], ['k-ronde', 'ronde_txt', String], ['k-ronde2', 'ronde_txt', String]])
+  dash.draw(name, el => { const d = state(el, 'klim'); if (d) el.textContent = d[0] && d[0][field] != null ? f(d[0][field]) : '—'; });
+
+dash.draw('klimcurve', el => {
+  const d = state(el, 'klimcurve'); if (!d) return;
+  if (!d.length) { el.textContent = 'Geen FTP of gewicht gevonden in Strava.'; return; }
+  const f = frame(el, 'Lijngrafiek van de voorspelde klimtijd op Alpe d\'Huez bij 60 tot 120 procent van je FTP'), {svg, w, h, m} = f; m.l = 64; m.b = 40; m.r = 16;
+  const x = d3.scaleLinear(d3.extent(d, r => r.watt), [m.l, w - m.r]);
+  const y = d3.scaleLinear([d3.min(d, r => r.minuten) * 0.92, d3.max(d, r => r.minuten) * 1.03], [h - m.b, m.t]).nice();
+  const gy = svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => duur(v)).tickSize(-(w - m.l - m.r)));
+  gy.select('.domain').remove(); gy.selectAll('line').style('stroke', 'color-mix(in srgb, var(--color-fg) 14%, transparent)').style('stroke-dasharray', '2 3');
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((w - m.l - m.r) / 80))).tickFormat(v => v + ' W').tickSizeOuter(0)).selectAll('line,path').style('stroke', 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+  svg.append('text').attr('x', w - m.r).attr('y', h - 4).attr('text-anchor', 'end').text('vermogen tijdens de klim');
+  svg.append('path').datum(d).attr('d', d3.line().x(r => x(r.watt)).y(r => y(r.minuten))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5);
+  const ftpRow = d.find(r => r.procent === 100);
+  if (ftpRow) { svg.append('circle').attr('cx', x(ftpRow.watt)).attr('cy', y(ftpRow.minuten)).attr('r', 5).style('fill', dash.colors[0]).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+    svg.append('text').attr('class', 'ap-strong').attr('x', x(ftpRow.watt) + 8).attr('y', y(ftpRow.minuten) - 8).text('je FTP: ' + duur(ftpRow.minuten)); }
+  hover(f, px => { const r = d[d3.bisector(r => r.watt).center(d, x.invert(px))]; if (r) f.show(px, [r.procent + '% van je FTP', r.watt + ' W, ' + r.wkg.toLocaleString('nl-NL') + ' W/kg', duur(r.minuten)]); }, d.map(r => x(r.watt)));
 });
 
 function body(el, id, keys, cols, sortFn) {
