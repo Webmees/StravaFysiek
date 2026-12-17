@@ -92,6 +92,11 @@
 }
 .ap .tick line{stroke:color-mix(in srgb,var(--color-fg) 14%,transparent)}
 .ap .tick text{fill:var(--ap-soft)}
+.ap-plan-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--cds-gap-sm) var(--cds-gap-lg);font-size:var(--ap-small);line-height:1.45}
+.ap-plan-key b{font-weight:var(--cds-font-weight-medium)}
+.ap-details{margin-top:var(--cds-gap-lg);border-block:1px solid var(--ap-line);padding:var(--cds-pad-md) 0;font-size:var(--cds-font-size-body);line-height:1.5}
+.ap-details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.ap-details p{margin-top:var(--cds-gap-sm);max-width:72ch}
 </style>
 <div class="ap">
   <header class="ap-hero" id="hero">
@@ -122,6 +127,27 @@
       <span class="ap-fig-val"><span data-draw="a-max" data-source="alpe" data-field="max">—</span><small>m</small></span>
       <div class="ap-meter" data-draw="a-maxbar"></div>
       <span class="ap-fig-sub">van de 2.200 m op de dag zelf</span>
+    </div>
+    <div class="ap-fig-group"><span>Trainingsbelasting vandaag</span><span>geschat, zie uitleg bij Vorm en volume</span></div>
+    <div class="ap-fig" id="t-ctl">
+      <span class="ap-fig-label">Fitheid (CTL)</span>
+      <span class="ap-fig-val" data-draw="v-ctl" data-source="vormnu" data-field="ctl">—</span>
+      <span class="ap-fig-sub">belasting gemiddeld over 6 weken</span>
+    </div>
+    <div class="ap-fig" id="t-atl">
+      <span class="ap-fig-label">Vermoeidheid (ATL)</span>
+      <span class="ap-fig-val" data-draw="v-atl" data-source="vormnu" data-field="atl">—</span>
+      <span class="ap-fig-sub">belasting gemiddeld over 1 week</span>
+    </div>
+    <div class="ap-fig" id="t-tsb">
+      <span class="ap-fig-label">Vorm (TSB)</span>
+      <span class="ap-fig-val" data-draw="v-tsb" data-source="vormnu" data-field="tsb">—</span>
+      <span class="ap-fig-sub" data-draw="v-tsb-zone">—</span>
+    </div>
+    <div class="ap-fig" id="t-week">
+      <span class="ap-fig-label">TSS deze week</span>
+      <span class="ap-fig-val"><span data-draw="pn-gereden" data-source="plannu" data-field="gereden">—</span><small>van <span data-draw="pn-gepland" data-source="plannu" data-field="gepland">—</span></small></span>
+      <span class="ap-fig-sub">gereden tegen gepland</span>
     </div>
     <div class="ap-fig-group"><span>Laatste 28 dagen</span><span>verschil met de 28 dagen ervoor</span></div>
     <div class="ap-fig" id="t-km">
@@ -160,6 +186,22 @@
     <div class="ap-chart" data-draw="route" data-source="weken">—</div>
   </section>
 
+  <section class="ap-sec" id="c-plan" data-embeddable>
+    <div class="ap-sec-head">
+      <h2>Plan naar 3 juni</h2>
+      <span class="ap-muted">trainingsbelasting (TSS) per week vanaf 14 december 2026; omlijnd is gepland, gevuld is gereden</span>
+    </div>
+    <p class="ap-take">Deze week zit je in de fase <b data-draw="pn-fase" data-source="plannu" data-field="fase">—</b>. Gepland is <b data-draw="pn-gepland2" data-source="plannu" data-field="gepland">—</b> TSS, ongeveer <b data-draw="pn-uren" data-source="plannu" data-field="uren">—</b> uur; tot nu toe gereden <b data-draw="pn-gereden2" data-source="plannu" data-field="gereden">—</b> TSS.</p>
+    <div class="ap-chart" data-draw="plan" data-source="plan">—</div>
+    <div class="ap-plan-key">
+      <p><b>Basis</b> (week 1 tot 8): veel rustige duur in zone 2, opbouw van uren.</p>
+      <p><b>Opbouw</b> (week 9 tot 16): langere ritten en tempo- en sweetspotblokken.</p>
+      <p><b>Specifiek</b> (week 17 tot 22): lange klimblokken op 85 tot 95 procent van je FTP, ritten met veel hoogtemeters.</p>
+      <p><b>Afbouw en rit</b> (week 23 tot 25): minder volume, korte prikkels, fris aan de start.</p>
+    </div>
+    <p class="ap-muted">Het plan begint bij je gemiddelde belasting in de vier weken voor 14 december, groeit drie weken met 4 procent per week en neemt dan een rustweek op 60 procent. Een week gaat nooit boven 12 uur. Dit is een eigen opzet, geen plan uit Strava.</p>
+  </section>
+
   <section class="ap-sec" id="sec-vorm">
     <div class="ap-sec-head">
       <h2>Vorm en volume</h2>
@@ -175,10 +217,15 @@
     </div>
     <div class="ap-cols">
       <div class="ap-panel" id="c-fit" data-embeddable>
-        <h3>Conditie en vermoeidheid</h3>
-        <p class="ap-take">Je vorm (conditie min vermoeidheid) is nu <b data-draw="t-vorm" data-source="trend" data-where="id=vorm" data-field="nu">—</b>. <span data-draw="vormkies"></span><span data-vorm="plus" hidden>Je bent relatief uitgerust.</span><span data-vorm="min" hidden>Je draagt nog vermoeidheid mee van de afgelopen dagen.</span></p>
+        <h3>Fitheid en vermoeidheid (CTL en ATL)</h3>
+        <p class="ap-take">Je vorm (TSB, fitheid min vermoeidheid) is nu <b data-draw="t-vorm" data-source="trend" data-where="id=vorm" data-field="nu">—</b>. <span data-draw="vormkies"></span><span data-vorm="plus" hidden>Je bent relatief uitgerust.</span><span data-vorm="min" hidden>Je draagt nog vermoeidheid mee van de afgelopen dagen.</span></p>
         <div class="ap-chart" data-draw="fit" data-source="fitness">—</div>
-        <p class="ap-muted">Eigen berekening uit relative effort: conditie is het gewogen gemiddelde over ongeveer 42 dagen, vermoeidheid over 7 dagen.</p>
+        <p class="ap-muted">Fitheid is je trainingsbelasting (TSS) gewogen over 42 dagen, vermoeidheid over 7 dagen.</p>
+      </div>
+      <div class="ap-panel" id="c-tsb" data-embeddable>
+        <h3>Vorm (TSB)</h3>
+        <p class="ap-take">Rond 0 tot +10 is een goede vorm voor een grote rit; tussen -10 en -30 train je productief; onder -30 is het risico op overbelasting groot.</p>
+        <div class="ap-chart" data-draw="tsb" data-source="fitness">—</div>
       </div>
       <div class="ap-panel" id="c-hm" data-embeddable>
         <h3>Hoogtemeters per week</h3>
@@ -200,6 +247,13 @@
       </div>
     </div>
   </section>
+
+  <details class="ap-details" id="uitleg-tss">
+    <summary>Hoe de trainingsbelasting wordt geschat</summary>
+    <p>TSS (training stress score) is een schatting: 100 is een uur fietsen op je FTP. Je FTP van <b data-draw="u-ftp" data-source="zones" data-field="ftp">—</b> watt komt uit Strava.</p>
+    <p>Bij ritten met een vermogensmeter (de laatste 40 ritten) wordt TSS berekend uit de beweegtijd en het gemiddelde vermogen. Strava geeft geen genormaliseerd vermogen, dus bij ritten met veel wisselingen valt de schatting wat lager uit.</p>
+    <p>Bij oudere ritten en andere activiteiten wordt relative effort omgerekend naar TSS, met de verhouding uit je ritten die beide hebben: nu <b data-draw="u-factor" data-source="tss" data-row="0" data-field="factor">—</b> TSS per punt relative effort.</p>
+  </details>
 
   <section class="ap-sec" id="sec-motor">
     <div class="ap-sec-head">
@@ -328,16 +382,55 @@ dash.calc('kpi', {title: 'Laatste 28 dagen', description: 'Totalen van de laatst
   const c = sum(0, 28), p = sum(28, 56);
   return [{...c, pkm: p.km, phours: p.hours, pn: p.n, peffort: p.effort}];
 }});
-dash.calc('fitness', {title: 'Conditie en vermoeidheid', description: 'Exponentieel gewogen gemiddelde van relative effort per dag: 42 dagen (conditie) en 7 dagen (vermoeidheid). Activiteiten zonder effort tellen als 0.', inputs: ['acts'], fn: (acts) => {
-  const load = new Map(); acts.forEach(a => load.set(a.datum, (load.get(a.datum) || 0) + (a.effort || 0)));
+dash.calc('tss', {title: 'Trainingsbelasting per activiteit (geschat)', description: 'TSS per activiteit. Met vermogensmeter: uren x (gemiddeld vermogen / FTP)^2 x 100. Anders: relative effort x de mediane verhouding TSS/effort van ritten die beide hebben.', inputs: ['acts', 'perf', 'zones'], fn: (acts, perf, zones) => {
+  const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null;
+  const watts = new Map(perf.filter(p => p.watt).map(p => [p.id, p.watt]));
+  const rows = acts.map(a => { const w = watts.get(a.id); return {id: a.id, datum: a.datum, seconden: a.seconden, effort: a.effort, tssw: ftp && w ? a.seconden / 3600 * (w / ftp) ** 2 * 100 : null}; });
+  const ratios = rows.filter(r => r.tssw != null && r.effort > 0).map(r => r.tssw / r.effort).sort((a, b) => a - b);
+  const factor = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+  return rows.map(r => ({id: r.id, datum: r.datum, seconden: r.seconden, tss: Math.round(r.tssw != null ? r.tssw : (r.effort || 0) * factor), bron: r.tssw != null ? 'vermogen' : 'effort', factor: +factor.toFixed(2)}));
+}});
+dash.calc('fitness', {title: 'Fitheid, vermoeidheid en vorm', description: 'Per dag: fitheid (CTL) = gewogen gemiddelde TSS over 42 dagen, vermoeidheid (ATL) over 7 dagen, vorm (TSB) = fitheid min vermoeidheid van de dag ervoor.', inputs: ['tss'], fn: (tss) => {
+  const load = new Map(); tss.forEach(a => load.set(a.datum, (load.get(a.datum) || 0) + a.tss));
   const t = new Date(), end = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
   let c = 0, f = 0; const out = [];
   for (let d = Date.UTC(2025, 0, 1); d <= end; d += 864e5) {
-    const k = new Date(d).toISOString().slice(0, 10), x = load.get(k) || 0;
-    c += (x - c) * (1 - Math.exp(-1 / 42)); f += (x - f) * (1 - Math.exp(-1 / 7));
-    out.push({datum: k, conditie: Math.round(c * 10) / 10, vermoeidheid: Math.round(f * 10) / 10});
+    const k = new Date(d).toISOString().slice(0, 10), x = load.get(k) || 0, vorm = c - f;
+    c += (x - c) / 42; f += (x - f) / 7;
+    out.push({datum: k, conditie: Math.round(c * 10) / 10, vermoeidheid: Math.round(f * 10) / 10, vorm: Math.round(vorm * 10) / 10});
   }
   return out;
+}});
+dash.calc('vormnu', {title: 'Belasting vandaag', description: 'Fitheid, vermoeidheid en vorm van vandaag.', inputs: ['fitness'], fn: (fitness) => {
+  const l = fitness[fitness.length - 1];
+  return [{ctl: l ? Math.round(l.conditie) : null, atl: l ? Math.round(l.vermoeidheid) : null, tsb: l ? Math.round(l.vorm) : null}];
+}});
+dash.calc('plan', {title: 'Weekplan naar 3 juni 2027', description: 'Begint bij de gemiddelde TSS per week in de 4 weken voor 14 december 2026. Drie weken +4% per week, dan een rustweek op 60%. Week 21-22 nog +4%, daarna 80%, 60% en 40%. Nooit meer dan 12 uur, omgerekend met je gemiddelde TSS per uur uit de 8 weken voor de start.', inputs: ['tss'], fn: (tss) => {
+  const DAY = 864e5, START = Date.UTC(2026, 11, 14), WEEKS = 25, MAX_UREN = 12;
+  const before = (n) => tss.filter(a => { const d = Date.parse(a.datum); return d < START && d >= START - n * DAY; });
+  const b4 = before(28), b8 = before(56);
+  const base = Math.max(150, b4.reduce((s, a) => s + a.tss, 0) / 4);
+  const hrs = b8.reduce((s, a) => s + a.seconden, 0) / 3600, perUur = hrs > 0 ? Math.max(25, b8.reduce((s, a) => s + a.tss, 0) / hrs) : 50;
+  const cap = MAX_UREN * perUur;
+  const done = new Array(WEEKS).fill(0);
+  tss.forEach(a => { const w = Math.floor((Date.parse(a.datum) - START) / (7 * DAY)); if (w >= 0 && w < WEEKS) done[w] += a.tss; });
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), nu = Math.floor((today - START) / (7 * DAY));
+  let L = 1; const rows = [];
+  for (let w = 0; w < WEEKS; w++) {
+    let f;
+    if (w < 20) { if (w % 4 < 3) { L *= 1.04; f = L; } else f = L * 0.6; }
+    else if (w < 22) { L *= 1.04; f = L; }
+    else f = L * [0.8, 0.6, 0.4][w - 22];
+    const gepland = Math.round(Math.min(cap, base * f));
+    const fase = w < 8 ? 'Basis' : w < 16 ? 'Opbouw' : w < 22 ? 'Specifiek' : w < 24 ? 'Afbouw' : 'Rit';
+    rows.push({week: w + 1, maandag: new Date(START + w * 7 * DAY).toISOString().slice(0, 10), fase, rust: w < 20 && w % 4 === 3, gepland, uren: +(gepland / perUur).toFixed(1), gereden: w <= nu ? Math.round(done[w]) : null});
+  }
+  return rows;
+}});
+dash.calc('plannu', {title: 'Plan deze week', description: 'De week van het plan waarin vandaag valt.', inputs: ['plan'], fn: (plan) => {
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const w = plan.filter(r => Date.parse(r.maandag) <= today).pop() || plan[0];
+  return w ? [{fase: w.fase, gepland: w.gepland, uren: w.uren, gereden: w.gereden == null ? 0 : w.gereden}] : [];
 }});
 dash.calc('months', {title: 'Uren per maand per fiets', description: 'Beweegtijd per maand, per fiets. Krachttraining en activiteiten zonder gekoppelde fiets staan apart.', inputs: ['acts', 'bikes'], fn: (acts, bikes) => {
   const fiets = new Map(bikes.map(b => [b.id, b.fiets]));
@@ -393,7 +486,7 @@ dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddel
     rows.push({id, nu: rnd(mean(v.slice(-7)), d), eerder: v.length > 7 ? rnd(mean(v.slice(-14, -7)), d) : null, datum: null});
   }
   const last = fitness[fitness.length - 1];
-  rows.push({id: 'vorm', nu: last ? rnd(last.conditie - last.vermoeidheid, 1) : null, eerder: null, datum: null});
+  rows.push({id: 'vorm', nu: last ? rnd(last.vorm, 1) : null, eerder: null, datum: null});
   rows.push({id: 'doelweken', nu: weken.filter(w => w.uren >= 10).length, eerder: weken.length, datum: null});
   const top = weken.reduce((b, w) => !b || w.hm > b.hm ? w : b, null);
   rows.push({id: 'hmweek', nu: top ? top.hm : null, eerder: null, datum: top ? top.tot : null});
@@ -444,7 +537,7 @@ dash.draw('ftp', el => { const d = state(el, 'zones'); if (d) el.textContent = n
 dash.draw('summary', el => {
   const f = state(el, 'fitness'); if (!f || f.length < 29) return;
   const now = f[f.length - 1].conditie, then = f[f.length - 29].conditie, d = now - then;
-  el.textContent = 'Je conditiescore is nu ' + num(now) + ', ' + (Math.abs(d) < 2 ? 'ongeveer gelijk aan' : d > 0 ? 'hoger dan' : 'lager dan') + ' vier weken geleden (' + num(then) + ').';
+  el.textContent = 'Je fitheid (CTL) is nu ' + num(now) + ', ' + (Math.abs(d) < 2 ? 'ongeveer gelijk aan' : d > 0 ? 'hoger dan' : 'lager dan') + ' vier weken geleden (' + num(then) + ').';
 });
 
 const DASH = ['', '6 4', '2 3'], BORDER = ['solid', 'dashed', 'dotted'];
@@ -495,14 +588,14 @@ dash.draw('fit', el => {
   const d = state(el, 'fitness'); if (!d) return;
   const from = cutoff() < '2025-03-01' ? '2025-03-01' : cutoff();
   const rows = d.filter(r => r.datum >= from).map(r => ({...r, t: new Date(r.datum)}));
-  const f = frame(el, 'Lijngrafiek van conditie en vermoeidheid in de tijd'), {svg, w, h, m} = f; m.r = w < 480 ? 86 : 96;
+  const f = frame(el, 'Lijngrafiek van fitheid (CTL) en vermoeidheid (ATL) in de tijd'), {svg, w, h, m} = f; m.r = w < 480 ? 86 : 96;
   const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l, w - m.r]);
   const y = d3.scaleLinear([0, d3.max(rows, r => Math.max(r.conditie, r.vermoeidheid)) || 1], [h - m.b, m.t]).nice();
   axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
   [['vermoeidheid', 1, 1.5, '6 4'], ['conditie', 0, 2.5, null]].forEach(([k, c, sw, da]) => svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r[k]))).style('fill', 'none').style('stroke', dash.colors[c]).style('stroke-width', sw).style('stroke-dasharray', da));
   const lastRow = rows[rows.length - 1];
-  if (lastRow) endLabels(svg, [{y: y(lastRow.conditie), label: 'Conditie'}, {y: y(lastRow.vermoeidheid), label: 'Vermoeidheid'}], x(lastRow.t) + 6);
-  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), 'Conditie ' + num(r.conditie), 'Vermoeidheid ' + num(r.vermoeidheid)]); }, rows.filter((_, k) => (rows.length - 1 - k) % 7 === 0).map(r => x(r.t)));
+  if (lastRow) endLabels(svg, [{y: y(lastRow.conditie), label: 'Fitheid'}, {y: y(lastRow.vermoeidheid), label: 'Vermoeidheid'}], x(lastRow.t) + 6);
+  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), 'Fitheid (CTL) ' + num(r.conditie), 'Vermoeidheid (ATL) ' + num(r.vermoeidheid), 'Vorm (TSB) ' + num(r.vorm)]); }, rows.filter((_, k) => (rows.length - 1 - k) % 7 === 0).map(r => x(r.t)));
 });
 
 dash.draw('vol', el => {
@@ -646,6 +739,64 @@ dash.draw('route', el => {
     weeks.map(r => x(r.tot) + x.bandwidth() / 2));
 });
 
+const TSB_ZONES = [[10, 60, 'te fris, conditie zakt'], [-10, 10, 'goede vorm'], [-30, -10, 'productief trainen'], [-90, -30, 'risico op overbelasting']];
+const tsbZone = v => v == null ? '—' : v > 10 ? 'te fris, conditie zakt' : v >= -10 ? 'goede vorm' : v >= -30 ? 'productief trainen' : 'risico op overbelasting';
+for (const [name, field] of [['v-ctl', 'ctl'], ['v-atl', 'atl'], ['v-tsb', 'tsb']])
+  dash.draw(name, el => { const d = state(el, 'vormnu'); if (d) el.textContent = d[0] && d[0][field] != null ? (field === 'tsb' && d[0][field] > 0 ? '+' : '') + num(d[0][field]) : '—'; });
+dash.draw('v-tsb-zone', el => { const s = dash.data('vormnu'); el.textContent = s.status === 'ok' && s.data[0] ? tsbZone(s.data[0].tsb) : '—'; });
+for (const [name, field, f] of [['pn-gereden', 'gereden', num], ['pn-gepland', 'gepland', num], ['pn-gepland2', 'gepland', num], ['pn-gereden2', 'gereden', num], ['pn-uren', 'uren', num], ['pn-fase', 'fase', v => String(v).toLowerCase()]])
+  dash.draw(name, el => { const d = state(el, 'plannu'); if (d) el.textContent = d[0] && d[0][field] != null ? f(d[0][field]) : '—'; });
+dash.draw('u-ftp', el => { const d = state(el, 'zones'); if (d) el.textContent = d[0] && d[0].ftp != null ? num(d[0].ftp) : '—'; });
+dash.draw('u-factor', el => { const d = state(el, 'tss'); if (d) el.textContent = d[0] ? d[0].factor.toLocaleString('nl-NL', {maximumFractionDigits: 2}) : '—'; });
+
+dash.draw('tsb', el => {
+  const d = state(el, 'fitness'); if (!d) return;
+  const from = cutoff() < '2025-03-01' ? '2025-03-01' : cutoff();
+  const rows = d.filter(r => r.datum >= from).map(r => ({...r, t: new Date(r.datum)}));
+  if (!rows.length) { el.textContent = 'Geen gegevens in deze periode.'; return; }
+  const f = frame(el, 'Lijngrafiek van je vorm (TSB) met zones voor goede vorm, productief trainen en risico'), {svg, w, h, m} = f; m.r = w < 480 ? 8 : 12;
+  const x = d3.scaleUtc(d3.extent(rows, r => r.t), [m.l, w - m.r]);
+  const [lo, hi] = d3.extent(rows, r => r.vorm);
+  const y = d3.scaleLinear([Math.min(-35, lo - 5), Math.max(20, hi + 5)], [h - m.b, m.t]).nice();
+  axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
+  const fills = {'goede vorm': 'var(--color-ok)', 'productief trainen': 'color-mix(in srgb, var(--color-fg) 30%, transparent)', 'risico op overbelasting': 'var(--color-warn)', 'te fris, conditie zakt': 'color-mix(in srgb, var(--color-fg) 12%, transparent)'};
+  TSB_ZONES.forEach(([a, b, label]) => {
+    const top = y(Math.min(b, y.domain()[1])), bot = y(Math.max(a, y.domain()[0])); if (bot <= top) return;
+    svg.insert('rect', ':first-child').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', top).attr('height', bot - top).style('fill', fills[label]).style('opacity', label === 'goede vorm' || label === 'risico op overbelasting' ? .16 : .5);
+    if (bot - top > 16) svg.append('text').attr('x', m.l + 6).attr('y', top + 13).text(label);
+  });
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)');
+  svg.append('path').datum(rows).attr('d', d3.line().x(r => x(r.t)).y(r => y(r.vorm))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+  hover(f, px => { const r = rows[d3.bisector(r => r.t).center(rows, x.invert(px))]; if (r) f.show(px, [dayFmt(r.t), 'Vorm (TSB) ' + (r.vorm > 0 ? '+' : '') + num(r.vorm), tsbZone(r.vorm)]); }, rows.filter((_, k) => (rows.length - 1 - k) % 7 === 0).map(r => x(r.t)));
+});
+
+dash.draw('plan', el => {
+  const d = state(el, 'plan'); if (!d || !d.length) return;
+  const f = frame(el, 'Staafgrafiek van geplande en gereden trainingsbelasting per week tot 3 juni 2027, per fase'), {svg, w, h, m} = f; m.t = 24; m.r = 12;
+  const x = d3.scaleBand(d.map(r => r.maandag), [m.l, w - m.r]).paddingInner(.2);
+  const y = d3.scaleLinear([0, d3.max(d, r => Math.max(r.gepland, r.gereden || 0)) || 1], [h - m.b, m.t]).nice();
+  const fmt = nl.utcFormat('%e %b'), every = Math.max(1, Math.ceil(d.length / Math.max(3, Math.floor(w / 80))));
+  axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => i % every === 0)));
+  const phases = []; d.forEach(r => { const last = phases[phases.length - 1]; if (last && last.fase === r.fase) last.end = r.maandag; else phases.push({fase: r.fase, start: r.maandag, end: r.maandag}); });
+  phases.forEach((p, i) => {
+    const x0 = x(p.start) - x.step() * x.paddingInner() / 2, x1 = x(p.end) + x.bandwidth() + x.step() * x.paddingInner() / 2;
+    if (i % 2 === 0) svg.insert('rect', ':first-child').attr('x', x0).attr('width', x1 - x0).attr('y', m.t - 20).attr('height', h - m.b - m.t + 20).style('fill', 'color-mix(in srgb, var(--color-fg) 5%, transparent)');
+    if (x1 - x0 > 46) svg.append('text').attr('class', 'ap-strong').attr('x', x0 + 4).attr('y', m.t - 8).text(p.fase);
+  });
+  svg.selectAll('rect.gepland').data(d).join('rect').attr('class', 'gepland').attr('rx', 2)
+    .attr('x', r => x(r.maandag)).attr('width', x.bandwidth()).attr('y', r => y(r.gepland)).attr('height', r => y(0) - y(r.gepland))
+    .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 55%, transparent)').style('stroke-dasharray', r => r.rust ? '2 2' : null);
+  const inner = Math.max(2, x.bandwidth() * 0.6), off = (x.bandwidth() - inner) / 2;
+  svg.selectAll('rect.gereden').data(d.filter(r => r.gereden != null)).join('rect').attr('class', 'gereden').attr('rx', 1)
+    .attr('x', r => x(r.maandag) + off).attr('width', inner).attr('y', r => y(r.gereden)).attr('height', r => y(0) - y(r.gereden)).style('fill', dash.colors[0]);
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  const cur = d.filter(r => Date.parse(r.maandag) <= today).pop();
+  if (cur) { const cx = x(cur.maandag) + x.bandwidth() / 2; svg.append('text').attr('class', 'ap-strong').attr('x', cx).attr('y', y(Math.max(cur.gepland, cur.gereden || 0)) - 6).attr('text-anchor', 'middle').text('nu'); }
+  hover(f, px => { const r = d[Math.max(0, Math.min(d.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (!r) return;
+    f.show(px, ['Week ' + r.week + ', vanaf ' + dayFmt(new Date(r.maandag)), r.fase + (r.rust ? ', rustweek' : ''), 'Gepland ' + num(r.gepland) + ' TSS, ongeveer ' + num(r.uren) + ' uur', r.gereden == null ? 'Nog te rijden' : 'Gereden ' + num(r.gereden) + ' TSS']); },
+    d.map(r => x(r.maandag) + x.bandwidth() / 2));
+});
+
 function body(el, id, keys, cols, sortFn) {
   const s = dash.data(id);
   el.replaceChildren();
@@ -694,5 +845,5 @@ document.querySelectorAll('.ap-sort').forEach(b => b.addEventListener('click', (
 markSort();
 
 const sel = document.querySelector('#tv-period');
-if (sel) sel.addEventListener('change', () => { ['fit', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
+if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
 </script>
