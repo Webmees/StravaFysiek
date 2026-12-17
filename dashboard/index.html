@@ -847,7 +847,7 @@ for (const [name, field, f] of [['k-ftp', 'ftp', num], ['k-gew', 'gewicht', num]
 dash.draw('klimcurve', el => {
   const d = state(el, 'klimcurve'); if (!d) return;
   if (!d.length) { el.textContent = 'Geen FTP of gewicht gevonden in Strava.'; return; }
-  const f = frame(el, 'Lijngrafiek van de voorspelde klimtijd op Alpe d\'Huez bij 60 tot 120 procent van je FTP'), {svg, w, h, m} = f; m.l = 64; m.b = 40; m.r = 16;
+  const f = frame(el, 'Lijngrafiek van de voorspelde klimtijd op Alpe d\'Huez bij 60 tot 120 procent van je FTP'), {svg, w, h, m} = f; m.l = 88; m.b = 40; m.r = 16;
   const x = d3.scaleLinear(d3.extent(d, r => r.watt), [m.l, w - m.r]);
   const y = d3.scaleLinear([d3.min(d, r => r.minuten) * 0.92, d3.max(d, r => r.minuten) * 1.03], [h - m.b, m.t]).nice();
   const gy = svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => duur(v)).tickSize(-(w - m.l - m.r)));
@@ -857,7 +857,7 @@ dash.draw('klimcurve', el => {
   svg.append('path').datum(d).attr('d', d3.line().x(r => x(r.watt)).y(r => y(r.minuten))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5);
   const ftpRow = d.find(r => r.procent === 100);
   if (ftpRow) { svg.append('circle').attr('cx', x(ftpRow.watt)).attr('cy', y(ftpRow.minuten)).attr('r', 5).style('fill', dash.colors[0]).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
-    svg.append('text').attr('class', 'ap-strong').attr('x', x(ftpRow.watt) + 8).attr('y', y(ftpRow.minuten) - 8).text('je FTP: ' + duur(ftpRow.minuten)); }
+    svg.append('text').attr('class', 'ap-strong').attr('x', x(ftpRow.watt) > w / 2 ? x(ftpRow.watt) - 8 : x(ftpRow.watt) + 8).attr('text-anchor', x(ftpRow.watt) > w / 2 ? 'end' : 'start').attr('y', y(ftpRow.minuten) + (x(ftpRow.watt) > w / 2 ? 20 : -8)).text('je FTP: ' + duur(ftpRow.minuten)); }
   hover(f, px => { const r = d[d3.bisector(r => r.watt).center(d, x.invert(px))]; if (r) f.show(px, [r.procent + '% van je FTP', r.watt + ' W, ' + r.wkg.toLocaleString('nl-NL') + ' W/kg', duur(r.minuten)]); }, d.map(r => x(r.watt)));
 });
 
