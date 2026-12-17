@@ -32,11 +32,6 @@ REPLACEMENTS = [
     # Vermogensrecords: de openbare API heeft geen records, strava.js berekent ze uit streams.
     ('<p class="ap-muted">Records uit Strava per duur. Elke staaf is een jaar; tik op een groep voor de waarden.</p>',
      '<p class="ap-muted">Zelf berekend uit de vermogensdata van je ritten (de openbare Strava-API geeft geen records). Elke staaf is een jaar; tik op een groep voor de waarden. <span data-draw="pw-status"></span></p>'),
-    # Klimgrafiek: labels als '2 uur 20 min' passen niet in 64 px marge op een smal scherm.
-    ("m.l = 64; m.b = 40; m.r = 16;", "m.l = 88; m.b = 40; m.r = 16;"),
-    # Label bij je FTP valt rechts buiten beeld op een smal scherm: dan linksonder de stip zetten (de lijn loopt daar boven).
-    (".attr('x', x(ftpRow.watt) + 8).attr('y', y(ftpRow.minuten) - 8)",
-     ".attr('x', x(ftpRow.watt) > w / 2 ? x(ftpRow.watt) - 8 : x(ftpRow.watt) + 8).attr('text-anchor', x(ftpRow.watt) > w / 2 ? 'end' : 'start').attr('y', y(ftpRow.minuten) + (x(ftpRow.watt) > w / 2 ? 20 : -8))"),
     ("PW_YEARS = [2024, 2025, 2026];", "PW_YEARS = [new Date().getFullYear() - 2, new Date().getFullYear() - 1, new Date().getFullYear()];"),
     ("const pwColor = yr =>",
      "dash.draw('pw-status', el => { const s = window.sfBestStatus; el.textContent = !s ? '' : s.todo ? 'Verwerkt: ' + s.done + ' van ' + s.total + ' ritten; de rest volgt bij je volgende bezoeken.' : 'Alle ' + s.total + ' ritten met vermogen zijn verwerkt.'; });\nconst pwColor = yr =>"),
