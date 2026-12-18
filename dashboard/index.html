@@ -53,6 +53,7 @@
 @media (max-width:600px){.ap-pop:modal{inset:12px 0 auto 0;margin:0 auto}}
 .ap-pop::backdrop{background:rgba(0,0,0,.55)}
 .ap-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md);margin-bottom:var(--cds-gap-sm)}
+.ap-pop-head{cursor:move;touch-action:none;user-select:none}
 .ap-pop-head h3{margin:0;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium)}
 .ap-pop-x{all:unset;cursor:pointer;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;line-height:1;border-radius:var(--cds-radius);flex:none}
 .ap-pop-x:hover{background:color-mix(in srgb,var(--color-fg) 10%,transparent)}
@@ -946,6 +947,7 @@ function openPopup(chart, opener) {
   const note = panel && panel.querySelector('.ap-muted');
   popup = {name, title: h ? h.textContent : (chart.querySelector('svg')?.getAttribute('aria-label') || 'Grafiek'), legend, note: note ? note.textContent : '', svg: chart.querySelector('svg')};
   popupOpener = opener;
+  popEl.style.transform = '';
   popEl.showModal();
   dash.draw('popup');
 }
@@ -966,6 +968,19 @@ dash.draw('popup', el => {
   const t = document.createElement('h3'); t.textContent = popup.title;
   const x = document.createElement('button'); x.type = 'button'; x.className = 'ap-pop-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Sluiten'); x.onclick = () => el.close();
   head.append(t, x); el.append(head);
+  head.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('button') || ev.button > 0) return;
+    const r = el.getBoundingClientRect(), m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform) || [0, 0, 0];
+    const ox = +m[1], oy = +m[2], sx = ev.clientX, sy = ev.clientY;
+    head.setPointerCapture(ev.pointerId);
+    const move = e => {
+      const dx = Math.max(-r.left - r.width + 80 + ox, Math.min(innerWidth - r.left - 80 + ox, ox + e.clientX - sx));
+      const dy = Math.max(-r.top + oy, Math.min(innerHeight - r.top - 60 + oy, oy + e.clientY - sy));
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    };
+    const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); };
+    head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+  });
   if (popup.note) { const p = document.createElement('p'); p.textContent = popup.note; el.append(p); }
   if (popup.legend) { const l = popup.legend.cloneNode(true); l.querySelectorAll('[data-draw],[data-source]').forEach(n => { n.removeAttribute('data-draw'); n.removeAttribute('data-source'); }); el.append(l); }
   const box = document.createElement('div'); box.className = 'ap-chart ap-big'; el.append(box);
