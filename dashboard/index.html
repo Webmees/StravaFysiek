@@ -47,6 +47,19 @@
 /* charts */
 .ap-chart{position:relative;min-height:240px}
 .ap-chart svg{display:block;overflow:visible}
+.ap-chart:not(.ap-big) svg{cursor:zoom-in}
+.ap-pop{border:1px solid var(--ap-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);padding:var(--cds-pad-lg);width:min(1000px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;box-shadow:var(--cds-shadow-popover);font-family:var(--font-anthropic-sans);box-sizing:border-box}
+.ap-pop:modal{position:fixed;inset:0;margin:auto;height:fit-content}
+@media (max-width:600px){.ap-pop:modal{inset:12px 0 auto 0;margin:0 auto}}
+.ap-pop::backdrop{background:rgba(0,0,0,.55)}
+.ap-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md);margin-bottom:var(--cds-gap-sm)}
+.ap-pop-head h3{margin:0;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium)}
+.ap-pop-x{all:unset;cursor:pointer;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;line-height:1;border-radius:var(--cds-radius);flex:none}
+.ap-pop-x:hover{background:color-mix(in srgb,var(--color-fg) 10%,transparent)}
+.ap-pop-x:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.ap-pop p{margin:0 0 var(--cds-gap-sm);font-size:var(--ap-small);color:var(--ap-soft)}
+.ap-pop .ap-legend{margin-bottom:var(--cds-gap-sm)}
+.ap-pop svg text{font-size:var(--ap-small)}
 .ap-chart svg:focus{outline:none}
 .ap-chart svg:focus-visible{outline:2px solid var(--color-fg);outline-offset:4px;border-radius:2px}
 .ap svg text{fill:var(--ap-soft);font-size:var(--ap-small);font-family:var(--font-anthropic-sans)}
@@ -346,9 +359,12 @@
       </div>
     </div>
   </section>
+  <dialog class="ap-pop" data-draw="popup" aria-label="Grafiek vergroot"></dialog>
 </div>
 
 <script>
+const drawFns = {};
+{ const draw0 = dash.draw; try { dash.draw = function (name, fn) { if (typeof fn === 'function') drawFns[name] = fn; return draw0.apply(this, arguments); }; } catch (e) {} }
 const ARGS_NOTE = 'Haalt alle pagina\'s met activiteiten op (100 per keer).';
 dash.loader('acts', {description: ARGS_NOTE, fn: async ({answer, args, call}) => {
   let page = answer; const all = []; let i = 0;
@@ -606,7 +622,7 @@ dash.draw('leghours', el => { const s = dash.data('months'); if (s.status !== 'o
 
 function frame(el, label) {
   el.replaceChildren();
-  const w = Math.max(el.clientWidth, 260), h = Math.round(Math.max(240, Math.min(320, w * 0.4))), m = {l: 40, r: 10, t: 8, b: 24};
+  const w = Math.max(el.clientWidth, 260), h = el.classList.contains('ap-big') ? Math.round(Math.max(340, Math.min(460, w * 0.5))) : Math.round(Math.max(240, Math.min(320, w * 0.4))), m = {l: 40, r: 10, t: 8, b: 24};
   const svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('role', 'img').attr('aria-label', label);
   const tip = document.createElement('div'); tip.className = 'tv-tip'; tip.hidden = true; tip.setAttribute('aria-live', 'polite'); el.append(tip);
   const show = (x, lines) => { tip.replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; })); tip.hidden = false; tip.style.left = Math.max(0, Math.min(x + 8, w - tip.offsetWidth)) + 'px'; tip.style.top = '0px'; };
@@ -919,6 +935,49 @@ document.querySelectorAll('.ap-sort').forEach(b => b.addEventListener('click', (
   markSort(); dash.draw('recent');
 }));
 markSort();
+
+let popup = null, popupOpener = null;
+const popEl = document.querySelector('dialog.ap-pop');
+function openPopup(chart, opener) {
+  const name = chart.dataset.draw; if (!name || !popEl || popEl.open) return;
+  const panel = chart.closest('.ap-panel') || chart.parentElement;
+  const h = panel && panel.querySelector('h3, h2');
+  const legend = chart.previousElementSibling && chart.previousElementSibling.classList.contains('ap-legend') ? chart.previousElementSibling : null;
+  const note = panel && panel.querySelector('.ap-muted');
+  popup = {name, title: h ? h.textContent : (chart.querySelector('svg')?.getAttribute('aria-label') || 'Grafiek'), legend, note: note ? note.textContent : '', svg: chart.querySelector('svg')};
+  popupOpener = opener;
+  popEl.showModal();
+  dash.draw('popup');
+}
+document.addEventListener('click', ev => {
+  if (ev.target === popEl) { popEl.close(); return; }
+  const c = ev.target.closest && ev.target.closest('.ap-chart');
+  if (c && !c.closest('.ap-pop') && c.querySelector('svg') && ev.target.closest('svg')) openPopup(c, ev.target.closest('svg'));
+});
+document.addEventListener('keydown', ev => {
+  const s = ev.target; if (ev.key !== 'Enter' || !s.closest) return;
+  const c = s.closest('.ap-chart'); if (c && s.tagName.toLowerCase() === 'svg' && !c.closest('.ap-pop')) { ev.preventDefault(); openPopup(c, s); }
+});
+if (popEl) popEl.addEventListener('close', () => { popup = null; dash.draw('popup'); if (popupOpener && popupOpener.isConnected && popupOpener.focus) popupOpener.focus(); });
+dash.draw('popup', el => {
+  el.replaceChildren();
+  if (!popup) return;
+  const head = document.createElement('div'); head.className = 'ap-pop-head';
+  const t = document.createElement('h3'); t.textContent = popup.title;
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'ap-pop-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Sluiten'); x.onclick = () => el.close();
+  head.append(t, x); el.append(head);
+  if (popup.note) { const p = document.createElement('p'); p.textContent = popup.note; el.append(p); }
+  if (popup.legend) { const l = popup.legend.cloneNode(true); l.querySelectorAll('[data-draw],[data-source]').forEach(n => { n.removeAttribute('data-draw'); n.removeAttribute('data-source'); }); el.append(l); }
+  const box = document.createElement('div'); box.className = 'ap-chart ap-big'; el.append(box);
+  const fn = drawFns[popup.name];
+  if (fn) { try { fn(box); } catch (e) { box.textContent = 'Kon de grafiek niet vergroten'; } }
+  else if (popup.svg) {
+    const s = popup.svg.cloneNode(true), w = +s.getAttribute('width'), h = +s.getAttribute('height');
+    s.setAttribute('viewBox', '0 0 ' + w + ' ' + h); s.removeAttribute('width'); s.removeAttribute('height'); s.style.width = '100%'; s.style.height = 'auto';
+    s.querySelectorAll('[data-draw],[data-source]').forEach(n => { n.removeAttribute('data-draw'); n.removeAttribute('data-source'); });
+    box.append(s);
+  }
+});
 
 const sel = document.querySelector('#tv-period');
 if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
