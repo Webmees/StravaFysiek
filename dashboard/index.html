@@ -42,6 +42,11 @@
 .ap-cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:var(--cds-gap-xl);row-gap:var(--cds-gap-xl)}
 .ap-panel{display:flex;flex-direction:column;gap:var(--cds-gap-sm);min-width:0}
 .ap-panel + .ap-panel{position:relative}
+.ap-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--cds-gap-sm);align-items:end}
+.ap-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--ap-small);color:var(--ap-soft)}
+.ap-form input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--ap-line);border-radius:6px;padding:8px 10px;min-height:40px;min-width:0}
+.ap-btn{font:inherit;color:var(--color-fg);background:transparent;border:1px solid var(--color-fg);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
+.ap-btn:hover{background:color-mix(in srgb,var(--color-fg) 8%,transparent)}
 .ap-controls{display:flex;gap:var(--cds-gap-sm);align-items:center}
 
 /* charts */
@@ -273,6 +278,36 @@
         <h3>Vorm (TSB)</h3>
         <p class="ap-take">Rond 0 tot +10 is een goede vorm voor een grote rit; tussen -10 en -30 train je productief; onder -30 is het risico op overbelasting groot.</p>
         <div class="ap-chart" data-draw="tsb" data-source="fitness">—</div>
+      </div>
+      <div class="ap-panel" id="c-herstel" data-embeddable>
+        <h3>Herstel invoeren (HRV en slaap)</h3>
+        <p class="ap-take">Vul per dag je HRV, slaapduur en slaapscore in uit je Garmin-app. Dezelfde datum opnieuw opslaan overschrijft die dag. Alleen jij ziet deze waarden.</p>
+        <form class="ap-form" id="hs-form" autocomplete="off">
+          <label>Datum <input id="hs-datum" type="date" min="2025-01-01" required></label>
+          <label>HRV (ms) <input id="hs-hrv" type="number" inputmode="decimal" min="0" max="300" step="1"></label>
+          <label>Slaapduur (u:mm) <input id="hs-uren" type="text" inputmode="numeric" placeholder="7:30" pattern="[0-9]{1,2}:[0-5][0-9]" maxlength="5"></label>
+          <label>Slaapscore (0 tot 100) <input id="hs-score" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+          <button type="submit" id="hs-save" class="ap-btn">Opslaan</button>
+        </form>
+        <p class="ap-muted" id="hs-ok" role="status" hidden>Opgeslagen.</p>
+        <p class="ap-muted" id="hs-leeg" role="status" hidden>Vul minstens een datum en een waarde in.</p>
+        <p class="ap-muted" id="hs-tijd" role="status" hidden>Vul de slaapduur in als uren:minuten, bijvoorbeeld 7:30.</p>
+        <p class="ap-muted" id="hs-fout" role="status" hidden>Dat is niet opgeslagen. Open het dashboard als eigenaar en probeer het opnieuw.</p>
+      </div>
+      <div class="ap-panel" id="c-hrv" data-embeddable>
+        <h3>HRV (nachtelijke hartslagvariabiliteit)</h3>
+        <p class="ap-take">Een stijgende lijn wijst op goed herstel, een aanhoudende daling op vermoeidheid. De stippellijn is het gemiddelde over de laatste 7 ingevulde dagen.</p>
+        <div class="ap-chart" data-draw="hs-hrv" data-source="herstel" data-field="hrv">—</div>
+      </div>
+      <div class="ap-panel" id="c-slaapuren" data-embeddable>
+        <h3>Slaapduur</h3>
+        <p class="ap-take">Uren slaap per nacht, met het gemiddelde over de laatste 7 ingevulde dagen.</p>
+        <div class="ap-chart" data-draw="hs-uren" data-source="herstel" data-field="slaapuren">—</div>
+      </div>
+      <div class="ap-panel" id="c-slaapscore" data-embeddable>
+        <h3>Slaapscore</h3>
+        <p class="ap-take">Je slaapscore van Garmin per nacht, met het gemiddelde over de laatste 7 ingevulde dagen.</p>
+        <div class="ap-chart" data-draw="hs-score" data-source="herstel" data-field="slaapscore">—</div>
       </div>
       <div class="ap-panel" id="c-hm" data-embeddable>
         <h3>Hoogtemeters per week</h3>
@@ -995,6 +1030,54 @@ dash.draw('popup', el => {
   }
 });
 
+
+function herstelChart(name, field, label, unit, fmt) {
+  dash.draw(name, el => {
+    const d = state(el, 'herstel'); if (!d) return;
+    const from = cutoff();
+    const all = d.filter(r => r[field] != null && r[field] !== '' && !isNaN(+r[field]) && r.datum).map(r => ({t: new Date(r.datum), v: +r[field]})).sort((a, b) => a.t - b.t);
+    const rows = all.filter(r => r.t >= new Date(from));
+    if (!rows.length) { el.textContent = 'Nog geen waarden. Vul ze hierboven in.'; return; }
+    const avg = rows.map((r, i) => { const w = all.filter(q => q.t <= r.t && r.t - q.t < 7 * 864e5); return {t: r.t, v: d3.mean(w, q => q.v)}; });
+    const f = frame(el, label), {svg, w, h, m} = f; m.r = w < 480 ? 8 : 12;
+    let [t0, t1] = d3.extent(rows, r => r.t); if (+t0 === +t1) { t0 = new Date(+t0 - 3 * 864e5); t1 = new Date(+t1 + 3 * 864e5); }
+    const x = d3.scaleUtc([t0, t1], [m.l + 6, w - m.r - 6]);
+    const [lo, hi] = d3.extent(rows, r => r.v), pad = (hi - lo) * 0.15 || Math.max(1, hi * 0.1);
+    const y = d3.scaleLinear([Math.max(0, lo - pad), hi + pad], [h - m.b, m.t]).nice();
+    axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
+    const line = d3.line().x(r => x(r.t)).y(r => y(r.v));
+    if (rows.length > 1) svg.append('path').datum(rows).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 1.5).style('opacity', .55);
+    if (avg.length > 1) svg.append('path').datum(avg).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5).style('stroke-dasharray', '5 4');
+    svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.t)).attr('cy', r => y(r.v)).attr('r', 3).style('fill', dash.colors[0]);
+    hover(f, px => { const i = d3.bisector(r => r.t).center(rows, x.invert(px)), r = rows[i]; if (r) f.show(px, [dayFmt(r.t), label.split(' van ')[0] + ' ' + fmt(r.v) + unit, '7-daags gemiddelde ' + fmt(avg[i].v) + unit]); }, rows.map(r => x(r.t)));
+  });
+}
+herstelChart('hs-hrv', 'hrv', 'HRV per dag', ' ms', v => num(Math.round(v)));
+herstelChart('hs-uren', 'slaapuren', 'Slaapduur per nacht', ' uur', v => { let h = Math.floor(v), m = Math.round((v - h) * 60); if (m === 60) { h++; m = 0; } return h + ':' + String(m).padStart(2, '0'); });
+herstelChart('hs-score', 'slaapscore', 'Slaapscore per nacht', '', v => num(Math.round(v)));
+
+(function () {
+  const form = document.querySelector('#hs-form'); if (!form) return;
+  const q = id => document.querySelector(id), msg = k => ['#hs-ok', '#hs-leeg', '#hs-tijd', '#hs-fout'].forEach(i => { const p = q(i); if (p) p.hidden = i !== k; });
+  const dag = q('#hs-datum'); if (dag && !dag.value) { const t = new Date(); dag.value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+  const val = el => { const v = el && el.value.trim() !== '' ? Number(el.value.replace(',', '.')) : null; return v != null && isFinite(v) ? v : null; };
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const datum = dag.value, hrv = val(q('#hs-hrv')), score = val(q('#hs-score')), tijd = q('#hs-uren').value.trim(), tm = /^(\d{1,2}):([0-5]\d)$/.exec(tijd);
+    if (tijd !== '' && !tm) { msg('#hs-tijd'); return; }
+    const uren = tm ? Number(tm[1]) + Number(tm[2]) / 60 : null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || (hrv == null && uren == null && score == null)) { msg('#hs-leeg'); return; }
+    if ((hrv != null && (hrv < 0 || hrv > 300)) || (uren != null && (uren < 0 || uren > 16)) || (score != null && (score < 0 || score > 100))) { msg('#hs-leeg'); return; }
+    const old = (dash.data('herstel').data || []).find(r => r.datum === datum) || {};
+    const row = {datum, hrv: hrv != null ? hrv : (old.hrv ?? null), slaapuren: uren != null ? uren : (old.slaapuren ?? null), slaapscore: score != null ? score : (old.slaapscore ?? null)};
+    try {
+      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+      await db.doc('data/users/' + await user.id() + '/herstel/dagen/' + datum).set(row);
+      ['#hs-hrv', '#hs-uren', '#hs-score'].forEach(i => { const e = q(i); if (e) e.value = ''; });
+      msg('#hs-ok');
+    } catch (e) { msg('#hs-fout'); }
+  });
+})();
 const sel = document.querySelector('#tv-period');
 if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
 </script>

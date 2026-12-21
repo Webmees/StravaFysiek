@@ -1,0 +1,8 @@
+{
+  "title": "Herstel per dag (zelf ingevuld)",
+  "description": "HRV, slaapduur en slaapscore die je zelf invult, per dag.",
+  "source": {
+    "kind": "store",
+    "path": "data/users/me/herstel/dagen"
+  }
+}
