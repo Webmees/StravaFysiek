@@ -1045,8 +1045,7 @@ dash.draw('vo2-leeftijd', el => {
   if (leeftijd < 60 || leeftijd >= 80) { el.textContent = 'Geen norm voor ' + leeftijd + ' jaar.'; return; }
   const i = normen.findIndex(([min]) => v >= min), naam = i < 0 ? 'laag' : normen[i][1];
   const volgende = i < 0 ? normen[normen.length - 1] : i > 0 ? normen[i - 1] : null;
-  const vet = document.createElement('b'); vet.style.fontWeight = '700'; vet.style.color = 'var(--color-fg)'; vet.textContent = String(leeftijd);
-  el.replaceChildren('Voor een man van ', vet, ': ' + naam + (volgende ? ', ' + volgende[1] + ' vanaf ' + num(volgende[0]) : '') + '.');
+  el.textContent = 'Voor een man van ' + leeftijd + ': ' + naam + (volgende ? ', ' + volgende[1] + ' vanaf ' + num(volgende[0]) : '') + '.';
 });
 dash.draw('vo2-datum', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = d[0].datum ? dayFmt(new Date(d[0].datum)).trim() : 'nog niet ingevuld'; });
 
