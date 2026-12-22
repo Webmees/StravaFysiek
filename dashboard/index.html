@@ -30,6 +30,7 @@
 .ap-fig-label{font-size:var(--ap-small);color:var(--ap-soft)}
 .ap-fig-val{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);letter-spacing:-.02em;line-height:1.05}
 .ap-fig-val small{font-size:var(--ap-small);font-weight:400;color:var(--ap-soft);letter-spacing:0;margin-inline-start:3px}
+.ap-fig-row{display:flex;align-items:baseline;gap:var(--cds-gap-sm) 12px;flex-wrap:wrap;min-width:0}
 .ap-fig-sub{font-size:var(--ap-small);color:var(--ap-soft);display:inline-flex;align-items:center;gap:4px}
 .ap-fig-group{grid-column:1/-1;display:flex;justify-content:space-between;gap:var(--cds-gap-md);padding-top:var(--cds-pad-md);font-size:var(--ap-small);color:var(--ap-soft);border-bottom:1px solid var(--ap-line);padding-bottom:var(--cds-pad-sm)}
 .ap-meter{height:4px;background:var(--ap-line);border-radius:2px;overflow:hidden}
@@ -210,9 +211,11 @@
     </div>
     <div class="ap-fig" id="t-vo2">
       <span class="ap-fig-label">VO2max (ml/kg/min)</span>
-      <span class="ap-fig-val" data-draw="vo2" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
+      <div class="ap-fig-row">
+        <span class="ap-fig-val" data-draw="vo2" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
+        <span class="ap-fig-sub" data-draw="vo2-leeftijd" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
+      </div>
       <span class="ap-fig-sub" style="display:block">schatting van Garmin, <span data-draw="vo2-datum" data-source="vo2nu" data-row="0" data-field="datum">—</span></span>
-      <span class="ap-fig-sub" style="display:block" data-draw="vo2-leeftijd" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
     </div>
   </section>
 
