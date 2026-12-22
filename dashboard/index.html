@@ -31,6 +31,9 @@
 .ap-fig-val{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);letter-spacing:-.02em;line-height:1.05}
 .ap-fig-val small{font-size:var(--ap-small);font-weight:400;color:var(--ap-soft);letter-spacing:0;margin-inline-start:3px}
 #t-vo2{grid-column:span 2}
+.ap-klim-top{display:flex;gap:var(--cds-gap-lg);align-items:flex-start;justify-content:space-between}
+.ap-klim-top .ap-take{flex:1 1 auto}
+.ap-bord{flex:none;width:clamp(96px,16vw,170px);height:auto;border-radius:6px}
 .ap-fig-row{display:flex;align-items:baseline;gap:var(--cds-gap-sm) 14px;flex-wrap:wrap;min-width:0}
 .ap-fig-sub{font-size:var(--ap-small);color:var(--ap-soft);display:inline-flex;align-items:center;gap:4px}
 .ap-fig-group{grid-column:1/-1;display:flex;justify-content:space-between;gap:var(--cds-gap-md);padding-top:var(--cds-pad-md);font-size:var(--ap-small);color:var(--ap-soft);border-bottom:1px solid var(--ap-line);padding-bottom:var(--cds-pad-sm)}
@@ -250,7 +253,10 @@
       <h2>Alpe d'Huez</h2>
       <span class="ap-muted">13,8 km en 1.120 hoogtemeters vanaf Bourg-d'Oisans, gemiddeld 8,1 procent</span>
     </div>
-    <p class="ap-take">Met een FTP van <b data-draw="k-ftp" data-source="klim" data-field="ftp">—</b> watt en <b data-draw="k-gew" data-source="klim" data-field="gewicht">—</b> kg weeg je <b data-draw="k-wkg" data-source="klim" data-field="wkg">—</b> watt per kilo. Op 80 procent van je FTP (<b data-draw="k-prust" data-source="klim" data-field="p_rustig">—</b> watt) duurt één beklimming ongeveer <b data-draw="k-trust" data-source="klim" data-field="t_rustig_txt">—</b>; als je alles geeft op 95 procent (<b data-draw="k-phard" data-source="klim" data-field="p_hard">—</b> watt) ongeveer <b data-draw="k-thard" data-source="klim" data-field="t_hard_txt">—</b>.</p>
+    <div class="ap-klim-top">
+      <p class="ap-take">Met een FTP van <b data-draw="k-ftp" data-source="klim" data-field="ftp">—</b> watt en <b data-draw="k-gew" data-source="klim" data-field="gewicht">—</b> kg weeg je <b data-draw="k-wkg" data-source="klim" data-field="wkg">—</b> watt per kilo. Op 80 procent van je FTP (<b data-draw="k-prust" data-source="klim" data-field="p_rustig">—</b> watt) duurt één beklimming ongeveer <b data-draw="k-trust" data-source="klim" data-field="t_rustig_txt">—</b>; als je alles geeft op 95 procent (<b data-draw="k-phard" data-source="klim" data-field="p_hard">—</b> watt) ongeveer <b data-draw="k-thard" data-source="klim" data-field="t_hard_txt">—</b>.</p>
+      <img class="ap-bord" src="/_blob/285875b87c01867ba63d004c96f91f59" width="640" height="960" loading="lazy" alt="Verkeersbord D211 Alpe d'Huez: Sommet alt. 1860 m, pente à 8 %">
+    </div>
     <div class="ap-ledger ap-ledger-klim">
       <div class="ap-fig"><span class="ap-fig-label">Watt per kilo</span><span class="ap-fig-val" data-draw="k-wkg2" data-source="klim" data-field="wkg">—</span><span class="ap-fig-sub">FTP gedeeld door je gewicht</span></div>
       <div class="ap-fig"><span class="ap-fig-label">Eén klim, rustig</span><span class="ap-fig-val" data-draw="k-trust2" data-source="klim" data-field="t_rustig_txt">—</span><span class="ap-fig-sub">op 80 procent van je FTP</span></div>
