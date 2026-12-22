@@ -397,10 +397,9 @@
       </div>
       <div class="ap-panel" id="c-recent" data-embeddable>
         <h3>Laatste fietsritten</h3>
-        <p class="ap-muted">Klik op een kolomkop om te sorteren.</p>
         <div class="ap-scroll">
           <table data-source="recent" data-row-key="id">
-            <thead><tr><th data-field="naam"><button type="button" class="ap-sort" data-sort="naam">Rit</button></th><th data-field="datum"><button type="button" class="ap-sort" data-sort="datum">Datum</button></th><th data-field="km"><button type="button" class="ap-sort" data-sort="km">Km</button></th><th data-field="minuten"><button type="button" class="ap-sort" data-sort="minuten">Minuten</button></th><th data-field="snelheid"><button type="button" class="ap-sort" data-sort="snelheid">Km/u</button></th><th data-field="effort"><button type="button" class="ap-sort" data-sort="effort">Effort</button></th></tr></thead>
+            <thead><tr><th data-field="naam">Rit</th><th data-field="datum">Datum</th><th data-field="km">Km</th><th data-field="minuten">Minuten</th><th data-field="snelheid">Km/u</th><th data-field="effort">Effort</th></tr></thead>
             <tbody data-draw="recent"></tbody>
           </table>
         </div>
@@ -967,22 +966,7 @@ for (const [sport, label] of [['Ride', 'weg'], ['GravelRide', 'gravel']]) {
       PW_DUR.map(p => x0(p[1]) + x0.bandwidth() / 2));
   });
 }
-let recentSort = {col: 'datum', dir: -1};
-dash.draw('recent', el => body(el, 'recent', ['id', 'naam', 'datum', 'km', 'minuten', 'snelheid', 'effort'], 6, (a, b) => {
-  const x = a[recentSort.col], y = b[recentSort.col];
-  if (x == null) return 1; if (y == null) return -1;
-  return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'nl')) * recentSort.dir;
-}));
-function markSort() {
-  document.querySelectorAll('.ap-sort').forEach(b => { const th = b.closest('th'); if (!th) return;
-    if (b.dataset.sort === recentSort.col) th.setAttribute('aria-sort', recentSort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
-}
-document.querySelectorAll('.ap-sort').forEach(b => b.addEventListener('click', () => {
-  const col = b.dataset.sort;
-  recentSort = recentSort.col === col ? {col, dir: -recentSort.dir} : {col, dir: col === 'naam' ? 1 : -1};
-  markSort(); dash.draw('recent');
-}));
-markSort();
+dash.draw('recent', el => body(el, 'recent', ['id', 'naam', 'datum', 'km', 'minuten', 'snelheid', 'effort'], 6, (a, b) => String(b.datum).localeCompare(String(a.datum))));
 
 let popup = null, popupOpener = null;
 const popEl = document.querySelector('dialog.ap-pop');
