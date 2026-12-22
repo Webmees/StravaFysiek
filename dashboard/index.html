@@ -33,6 +33,7 @@
 #t-vo2{grid-column:span 2}
 .ap-klim-top{display:flex;gap:var(--cds-gap-lg);align-items:flex-start;justify-content:space-between}
 .ap-klim-top .ap-take{flex:1 1 auto}
+#c-speed[hidden]{display:none}
 .ap-gravel{background:rgba(230,200,100,.38)}
 .ap-gravel td{background:transparent}
 .ap-bord{flex:none;width:clamp(64px,9vw,110px);height:auto;border-radius:6px}
@@ -369,7 +370,7 @@
         <div class="ap-chart" data-draw="eff" data-source="perf">—</div>
       </div>
     </div>
-    <div class="ap-panel" id="c-speed" data-embeddable>
+    <div class="ap-panel" id="c-speed" data-embeddable hidden>
       <h3>Gemiddelde snelheid op de weg (km/u)</h3>
       <p class="ap-take">In <b data-draw="dt-snelheid" data-source="trend" data-where="id=snelheid" data-field="datum">—</b> reed je gemiddeld <b data-draw="t-snelheid" data-source="trend" data-where="id=snelheid" data-field="nu">—</b> km/u, <span data-draw="d-snelheid">—</span> de drie maanden met wegritten daarvoor (<b data-draw="e-snelheid" data-source="trend" data-where="id=snelheid" data-field="eerder">—</b> km/u). Wind, groepsritten en trainingsdoel beïnvloeden dit sterk.</p>
       <div class="ap-chart" data-draw="speed" data-source="speed">—</div>
