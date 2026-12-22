@@ -208,6 +208,11 @@
       <span class="ap-fig-val"><span data-draw="ftp" data-source="zones" data-field="ftp">—</span><small>W</small></span>
       <span class="ap-fig-sub">ingesteld in Strava</span>
     </div>
+    <div class="ap-fig" id="t-vo2">
+      <span class="ap-fig-label">VO2max (ml/kg/min)</span>
+      <span class="ap-fig-val" data-draw="vo2" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
+      <span class="ap-fig-sub" style="display:block">schatting van Garmin, <span data-draw="vo2-datum" data-source="vo2nu" data-row="0" data-field="datum">—</span></span>
+    </div>
   </section>
 
   <section class="ap-sec" id="c-route" data-embeddable>
@@ -280,13 +285,14 @@
         <div class="ap-chart" data-draw="tsb" data-source="fitness">—</div>
       </div>
       <div class="ap-panel" id="c-herstel" data-embeddable>
-        <h3>Herstel invoeren (HRV en slaap)</h3>
-        <p class="ap-take">Vul per dag je HRV, slaapduur en slaapscore in uit je Garmin-app. Dezelfde datum opnieuw opslaan overschrijft die dag. Alleen jij ziet deze waarden.</p>
+        <h3>Herstel en VO2max invoeren</h3>
+        <p class="ap-take">Vul per dag je HRV, slaapduur en slaapscore in uit je Garmin-app. VO2max hoeft alleen als die verandert. Dezelfde datum opnieuw opslaan overschrijft die dag. Alleen jij ziet deze waarden.</p>
         <form class="ap-form" id="hs-form" autocomplete="off">
           <label>Datum <input id="hs-datum" type="date" min="2025-01-01" required></label>
           <label>HRV (ms) <input id="hs-hrv" type="number" inputmode="decimal" min="0" max="300" step="1"></label>
           <label>Slaapduur (u:mm) <input id="hs-uren" type="text" inputmode="numeric" placeholder="7:30" pattern="[0-9]{1,2}:[0-5][0-9]" maxlength="5"></label>
           <label>Slaapscore (0 tot 100) <input id="hs-score" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+          <label>VO2max (ml/kg/min) <input id="hs-vo2" type="number" inputmode="decimal" min="10" max="100" step="0.1"></label>
           <button type="submit" id="hs-save" class="ap-btn">Opslaan</button>
         </form>
         <p class="ap-muted" id="hs-ok" role="status" hidden>Opgeslagen.</p>
@@ -308,6 +314,12 @@
         <h3>Slaapscore</h3>
         <p class="ap-take">Je slaapscore van Garmin per nacht, met het gemiddelde over de laatste 7 ingevulde dagen.</p>
         <div class="ap-chart" data-draw="hs-score" data-source="herstel" data-field="slaapscore">—</div>
+      </div>
+      <div class="ap-panel" id="c-vo2" data-embeddable>
+        <h3>VO2max (ml/kg/min)</h3>
+        <p class="ap-take">Hoeveel zuurstof je lichaam maximaal kan gebruiken, per kilo per minuut. Kijk naar de trend over weken, niet naar één waarde.</p>
+        <div class="ap-chart" data-draw="hs-vo2" data-source="herstel" data-field="vo2max">—</div>
+        <p class="ap-muted">Een schatting van Garmin die je zelf invult. Strava geeft geen VO2max.</p>
       </div>
       <div class="ap-panel" id="c-hm" data-embeddable>
         <h3>Hoogtemeters per week</h3>
@@ -1031,7 +1043,14 @@ dash.draw('popup', el => {
 });
 
 
-function herstelChart(name, field, label, unit, fmt) {
+dash.calc('vo2nu', {title: 'Laatste VO2max', description: 'De nieuwste VO2max die je zelf hebt ingevuld uit Garmin, met de datum. Garmin schat deze waarde.', inputs: ['herstel'], fn: (herstel) => {
+  const r = herstel.filter(d => d.datum && d.vo2max != null).sort((a, b) => a.datum.localeCompare(b.datum)).pop();
+  return [{vo2max: r ? +r.vo2max : null, datum: r ? r.datum : null}];
+}});
+dash.draw('vo2', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = num(d[0].vo2max); });
+dash.draw('vo2-datum', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = d[0].datum ? dayFmt(new Date(d[0].datum)).trim() : 'nog niet ingevuld'; });
+
+function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = () => monFmt} = {}) {
   dash.draw(name, el => {
     const d = state(el, 'herstel'); if (!d) return;
     const from = cutoff();
@@ -1044,40 +1063,55 @@ function herstelChart(name, field, label, unit, fmt) {
     const x = d3.scaleUtc([t0, t1], [m.l + 6, w - m.r - 6]);
     const [lo, hi] = d3.extent(rows, r => r.v), pad = (hi - lo) * 0.15 || Math.max(1, hi * 0.1);
     const y = d3.scaleLinear([Math.max(0, lo - pad), hi + pad], [h - m.b, m.t]).nice();
-    axes(f, x, y, monFmt, a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
+    axes(f, x, y, xFmt(t1 - t0), a => a.ticks(Math.max(2, Math.floor((w - m.l - m.r) / 90))));
     const line = d3.line().x(r => x(r.t)).y(r => y(r.v));
     if (rows.length > 1) svg.append('path').datum(rows).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 1.5).style('opacity', .55);
-    if (avg.length > 1) svg.append('path').datum(avg).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5).style('stroke-dasharray', '5 4');
+    if (gemiddelde && avg.length > 1) svg.append('path').datum(avg).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5).style('stroke-dasharray', '5 4');
     svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.t)).attr('cy', r => y(r.v)).attr('r', 3).style('fill', dash.colors[0]);
-    hover(f, px => { const i = d3.bisector(r => r.t).center(rows, x.invert(px)), r = rows[i]; if (r) f.show(px, [dayFmt(r.t), label.split(' van ')[0] + ' ' + fmt(r.v) + unit, '7-daags gemiddelde ' + fmt(avg[i].v) + unit]); }, rows.map(r => x(r.t)));
+    hover(f, px => { const i = d3.bisector(r => r.t).center(rows, x.invert(px)), r = rows[i]; if (r) f.show(px, [dayFmt(r.t), label.split(' van ')[0] + ' ' + fmt(r.v) + unit, ...(gemiddelde ? ['7-daags gemiddelde ' + fmt(avg[i].v) + unit] : [])]); }, rows.map(r => x(r.t)));
   });
 }
 herstelChart('hs-hrv', 'hrv', 'HRV per dag', ' ms', v => num(Math.round(v)));
 herstelChart('hs-uren', 'slaapuren', 'Slaapduur per nacht', ' uur', v => { let h = Math.floor(v), m = Math.round((v - h) * 60); if (m === 60) { h++; m = 0; } return h + ':' + String(m).padStart(2, '0'); });
 herstelChart('hs-score', 'slaapscore', 'Slaapscore per nacht', '', v => num(Math.round(v)));
+herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemiddelde: false, xFmt: ms => ms < 60 * 864e5 ? nl.utcFormat('%e %b') : monFmt});
 
 (function () {
   const form = document.querySelector('#hs-form'); if (!form) return;
   const q = id => document.querySelector(id), msg = k => ['#hs-ok', '#hs-leeg', '#hs-tijd', '#hs-fout'].forEach(i => { const p = q(i); if (p) p.hidden = i !== k; });
   const dag = q('#hs-datum'); if (dag && !dag.value) { const t = new Date(); dag.value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
   const val = el => { const v = el && el.value.trim() !== '' ? Number(el.value.replace(',', '.')) : null; return v != null && isFinite(v) ? v : null; };
+  let prefilled = false;
+  dash.onData(() => {
+    if (prefilled) return;
+    const h = dash.data('herstel'); if (h.status !== 'ok') return;
+    prefilled = true;
+    const rows = (h.data || []).filter(r => r.datum).sort((x, y) => String(x.datum).localeCompare(String(y.datum)));
+    const last = rows[rows.length - 1]; if (!last) return;
+    const set = (id, v) => { const e = q(id); if (e && e.value === '' && v != null) e.value = String(v); };
+    const latest = k => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null && rows[i][k] !== '') return rows[i][k]; return null; };
+    set('#hs-hrv', latest('hrv'));
+    set('#hs-score', latest('slaapscore'));
+    set('#hs-vo2', latest('vo2max'));
+    const u = latest('slaapuren');
+    if (u != null) { let hh = Math.floor(u), mm = Math.round((u - hh) * 60); if (mm === 60) { hh++; mm = 0; } set('#hs-uren', hh + ':' + String(mm).padStart(2, '0')); }
+  });
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
-    const datum = dag.value, hrv = val(q('#hs-hrv')), score = val(q('#hs-score')), tijd = q('#hs-uren').value.trim(), tm = /^(\d{1,2}):([0-5]\d)$/.exec(tijd);
+    const datum = dag.value, hrv = val(q('#hs-hrv')), score = val(q('#hs-score')), vo2 = val(q('#hs-vo2')), tijd = q('#hs-uren').value.trim(), tm = /^(\d{1,2}):([0-5]\d)$/.exec(tijd);
     if (tijd !== '' && !tm) { msg('#hs-tijd'); return; }
     const uren = tm ? Number(tm[1]) + Number(tm[2]) / 60 : null;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || (hrv == null && uren == null && score == null)) { msg('#hs-leeg'); return; }
-    if ((hrv != null && (hrv < 0 || hrv > 300)) || (uren != null && (uren < 0 || uren > 16)) || (score != null && (score < 0 || score > 100))) { msg('#hs-leeg'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || (hrv == null && uren == null && score == null && vo2 == null)) { msg('#hs-leeg'); return; }
+    if ((hrv != null && (hrv < 0 || hrv > 300)) || (uren != null && (uren < 0 || uren > 16)) || (score != null && (score < 0 || score > 100)) || (vo2 != null && (vo2 < 10 || vo2 > 100))) { msg('#hs-leeg'); return; }
     const old = (dash.data('herstel').data || []).find(r => r.datum === datum) || {};
-    const row = {datum, hrv: hrv != null ? hrv : (old.hrv ?? null), slaapuren: uren != null ? uren : (old.slaapuren ?? null), slaapscore: score != null ? score : (old.slaapscore ?? null)};
+    const row = {datum, hrv: hrv != null ? hrv : (old.hrv ?? null), slaapuren: uren != null ? uren : (old.slaapuren ?? null), slaapscore: score != null ? score : (old.slaapscore ?? null), vo2max: vo2 != null ? vo2 : (old.vo2max ?? null)};
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
       await db.doc('data/users/' + await user.id() + '/herstel/dagen/' + datum).set(row);
-      ['#hs-hrv', '#hs-uren', '#hs-score'].forEach(i => { const e = q(i); if (e) e.value = ''; });
       msg('#hs-ok');
     } catch (e) { msg('#hs-fout'); }
   });
 })();
 const sel = document.querySelector('#tv-period');
-if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed'].forEach(n => dash.draw(n)); });
+if (sel) sel.addEventListener('change', () => { ['fit', 'tsb', 'vol', 'leghours', 'speed', 'hs-vo2'].forEach(n => dash.draw(n)); });
 </script>
