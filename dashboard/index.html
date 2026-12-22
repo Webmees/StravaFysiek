@@ -296,21 +296,6 @@
         <p class="ap-muted" id="hs-leeg" role="status" hidden>Vul een datum en een VO2max in (tussen 10 en 100).</p>
         <p class="ap-muted" id="hs-fout" role="status" hidden>Dat is niet opgeslagen. Open het dashboard als eigenaar en probeer het opnieuw.</p>
       </div>
-      <div class="ap-panel" id="c-hrv" data-embeddable>
-        <h3>HRV (nachtelijke hartslagvariabiliteit)</h3>
-        <p class="ap-take">Een stijgende lijn wijst op goed herstel, een aanhoudende daling op vermoeidheid. De stippellijn is het gemiddelde over de laatste 7 ingevulde dagen.</p>
-        <div class="ap-chart" data-draw="hs-hrv" data-source="herstel" data-field="hrv">—</div>
-      </div>
-      <div class="ap-panel" id="c-slaapuren" data-embeddable>
-        <h3>Slaapduur</h3>
-        <p class="ap-take">Uren slaap per nacht, met het gemiddelde over de laatste 7 ingevulde dagen.</p>
-        <div class="ap-chart" data-draw="hs-uren" data-source="herstel" data-field="slaapuren">—</div>
-      </div>
-      <div class="ap-panel" id="c-slaapscore" data-embeddable>
-        <h3>Slaapscore</h3>
-        <p class="ap-take">Je slaapscore van Garmin per nacht, met het gemiddelde over de laatste 7 ingevulde dagen.</p>
-        <div class="ap-chart" data-draw="hs-score" data-source="herstel" data-field="slaapscore">—</div>
-      </div>
       <div class="ap-panel" id="c-vo2" data-embeddable>
         <h3>VO2max (ml/kg/min)</h3>
         <p class="ap-take">Hoeveel zuurstof je lichaam maximaal kan gebruiken, per kilo per minuut. Kijk naar de trend over weken, niet naar één waarde.</p>
@@ -1067,9 +1052,6 @@ function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = 
     hover(f, px => { const i = d3.bisector(r => r.t).center(rows, x.invert(px)), r = rows[i]; if (r) f.show(px, [dayFmt(r.t), label.split(' van ')[0] + ' ' + fmt(r.v) + unit, ...(gemiddelde ? ['7-daags gemiddelde ' + fmt(avg[i].v) + unit] : [])]); }, rows.map(r => x(r.t)));
   });
 }
-herstelChart('hs-hrv', 'hrv', 'HRV per dag', ' ms', v => num(Math.round(v)));
-herstelChart('hs-uren', 'slaapuren', 'Slaapduur per nacht', ' uur', v => { let h = Math.floor(v), m = Math.round((v - h) * 60); if (m === 60) { h++; m = 0; } return h + ':' + String(m).padStart(2, '0'); });
-herstelChart('hs-score', 'slaapscore', 'Slaapscore per nacht', '', v => num(Math.round(v)));
 herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemiddelde: false, xFmt: ms => ms < 60 * 864e5 ? nl.utcFormat('%e %b') : monFmt});
 
 (function () {
