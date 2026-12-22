@@ -1031,12 +1031,17 @@ dash.calc('vo2nu', {title: 'Laatste VO2max', description: 'De nieuwste VO2max di
 dash.draw('vo2', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = num(d[0].vo2max); });
 dash.draw('vo2-datum', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = d[0].datum ? dayFmt(new Date(d[0].datum)).trim() : 'nog niet ingevuld'; });
 
-function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = () => monFmt} = {}) {
+function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = () => monFmt, perWeek = false} = {}) {
   dash.draw(name, el => {
     const d = state(el, 'herstel'); if (!d) return;
     const from = cutoff();
     const all = d.filter(r => r[field] != null && r[field] !== '' && !isNaN(+r[field]) && r.datum).map(r => ({t: new Date(r.datum), v: +r[field]})).sort((a, b) => a.t - b.t);
-    const rows = all.filter(r => r.t >= new Date(from));
+    let rows = all.filter(r => r.t >= new Date(from));
+    if (perWeek && rows.length) {
+      const last = +rows[rows.length - 1].t, per = new Map();
+      rows.forEach(r => per.set(Math.floor((last - r.t) / (7 * 864e5)), r));
+      rows = [...per.values()].sort((a, b) => a.t - b.t);
+    }
     if (!rows.length) { el.textContent = 'Nog geen waarden. Vul ze hierboven in.'; return; }
     const avg = rows.map((r, i) => { const w = all.filter(q => q.t <= r.t && r.t - q.t < 7 * 864e5); return {t: r.t, v: d3.mean(w, q => q.v)}; });
     const f = frame(el, label), {svg, w, h, m} = f; m.r = w < 480 ? 8 : 12;
@@ -1049,10 +1054,11 @@ function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = 
     if (rows.length > 1) svg.append('path').datum(rows).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 1.5).style('opacity', .55);
     if (gemiddelde && avg.length > 1) svg.append('path').datum(avg).attr('d', line).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5).style('stroke-dasharray', '5 4');
     svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.t)).attr('cy', r => y(r.v)).attr('r', 3).style('fill', dash.colors[0]);
+    if (perWeek) svg.selectAll('text.hs-val').data(rows).join('text').attr('class', 'hs-val ap-strong').attr('x', r => Math.max(m.l + 10, Math.min(w - m.r - 10, x(r.t)))).attr('y', r => y(r.v) - 8).attr('text-anchor', 'middle').text(r => fmt(r.v));
     hover(f, px => { const i = d3.bisector(r => r.t).center(rows, x.invert(px)), r = rows[i]; if (r) f.show(px, [dayFmt(r.t), label.split(' van ')[0] + ' ' + fmt(r.v) + unit, ...(gemiddelde ? ['7-daags gemiddelde ' + fmt(avg[i].v) + unit] : [])]); }, rows.map(r => x(r.t)));
   });
 }
-herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemiddelde: false, xFmt: ms => ms < 60 * 864e5 ? nl.utcFormat('%e %b') : monFmt});
+herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemiddelde: false, perWeek: true, xFmt: ms => ms < 60 * 864e5 ? nl.utcFormat('%e %b') : monFmt});
 
 (function () {
   const form = document.querySelector('#hs-form'); if (!form) return;
