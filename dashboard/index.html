@@ -212,6 +212,7 @@
       <span class="ap-fig-label">VO2max (ml/kg/min)</span>
       <span class="ap-fig-val" data-draw="vo2" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
       <span class="ap-fig-sub" style="display:block">schatting van Garmin, <span data-draw="vo2-datum" data-source="vo2nu" data-row="0" data-field="datum">—</span></span>
+      <span class="ap-fig-sub" style="display:block" data-draw="vo2-leeftijd" data-source="vo2nu" data-row="0" data-field="vo2max">—</span>
     </div>
   </section>
 
@@ -1029,6 +1030,15 @@ dash.calc('vo2nu', {title: 'Laatste VO2max', description: 'De nieuwste VO2max di
   return [{vo2max: r ? +r.vo2max : null, datum: r ? r.datum : null}];
 }});
 dash.draw('vo2', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = num(d[0].vo2max); });
+// Normen voor mannen van 60 tot 69 jaar (Cooper Institute, zoals Garmin ze toont). Leeftijd 68 is ingesteld door de gebruiker.
+const VO2_LEEFTIJD = 68, VO2_NORMEN = [[45.7, 'superieur'], [39.5, 'uitstekend'], [35.5, 'goed'], [32.3, 'redelijk']];
+dash.draw('vo2-leeftijd', el => {
+  const d = state(el, 'vo2nu'); if (!d) return;
+  const v = d[0] && d[0].vo2max; if (v == null) { el.textContent = '—'; return; }
+  const i = VO2_NORMEN.findIndex(([min]) => v >= min), naam = i < 0 ? 'laag' : VO2_NORMEN[i][1];
+  const volgende = i < 0 ? VO2_NORMEN[VO2_NORMEN.length - 1] : i > 0 ? VO2_NORMEN[i - 1] : null;
+  el.textContent = 'Voor een man van ' + VO2_LEEFTIJD + ': ' + naam + (volgende ? ', ' + volgende[1] + ' vanaf ' + num(volgende[0]) : '') + '.';
+});
 dash.draw('vo2-datum', el => { const d = state(el, 'vo2nu'); if (d) el.textContent = d[0].datum ? dayFmt(new Date(d[0].datum)).trim() : 'nog niet ingevuld'; });
 
 function herstelChart(name, field, label, unit, fmt, {gemiddelde = true, xFmt = () => monFmt, perWeek = false} = {}) {
