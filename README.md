@@ -22,7 +22,7 @@ De datasets bevatten alleen de vraag aan Strava, geen trainingsgegevens. Die wor
 | `best` | `get_athlete_best_efforts` | Beste vermogen per jaar |
 | `zones` | `get_athlete_zones` | Huidige FTP |
 | `profiel` | `get_athlete_profile` | Gewicht, voor watt per kilo en de voorspelde klimtijd op Alpe d'Huez |
-| `herstel` | geen, zelf ingevuld op de pagina | HRV, slaapduur, slaapscore en VO2max uit Garmin, per dag |
+| `herstel` | geen, zelf ingevuld op de pagina | VO2max uit Garmin, per datum |
 
 ## Draaien
 
