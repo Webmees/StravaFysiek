@@ -1,6 +1,6 @@
 {
-  "title": "Herstel per dag (zelf ingevuld)",
-  "description": "HRV, slaapduur en slaapscore die je zelf invult, per dag.",
+  "title": "Herstel en VO2max (zelf ingevuld)",
+  "description": "HRV, slaapduur, slaapscore en VO2max die je zelf invult uit Garmin, per dag.",
   "source": {
     "kind": "store",
     "path": "data/users/me/herstel/dagen"
