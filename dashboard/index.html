@@ -888,7 +888,7 @@ dash.draw('route', el => {
   svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 8 tot 10 uur');
   svg.selectAll('rect.past').data(weeks.filter(r => r.past)).join('rect').attr('class', 'past').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r.uren)).attr('height', r => y(0) - y(r.uren))
-    .style('fill', r => r.uren >= GOAL_LO && r.uren <= GOAL_HI ? 'var(--color-ok)' : r.uren > GOAL_HI ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+    .style('fill', r => r.uren >= GOAL_LO && r.uren <= GOAL_HI ? 'color-mix(in oklch, var(--color-ok) 72%, ' + dash.colors[0] + ')' : r.uren > GOAL_HI ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
   svg.selectAll('rect.future').data(weeks.filter(r => !r.past)).join('rect').attr('class', 'future').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI))
     .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)').style('stroke-dasharray', '2 2');
