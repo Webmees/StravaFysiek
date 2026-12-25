@@ -828,13 +828,13 @@ for (const [name, col, unit, label] of [['watt', 'watt', 'W', 'Gemiddeld vermoge
 }
 
 const RACE = Date.UTC(2027, 5, 3), GOAL_LO = 8, GOAL_HI = 10;
-const C_GOED = 'color-mix(in oklch, var(--color-ok) 72%, ' + dash.colors[0] + ')', C_HOOG = 'color-mix(in oklch, #d93a3a 85%, ' + dash.colors[0] + ')';
+const C_GOED = 'color-mix(in oklch, var(--color-ok) 72%, ' + dash.colors[0] + ')', C_HOOG = 'color-mix(in oklch, #d93a3a 85%, ' + dash.colors[0] + ')', C_LAAG = 'color-mix(in srgb, var(--color-fg) 40%, transparent)';
 const daysLeft = () => { const t = new Date(); return Math.round((RACE - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 dash.draw('cd-days', el => { const d = daysLeft(); el.textContent = d > 0 ? d.toLocaleString('nl-NL') : '0'; });
 dash.draw('cd-weeks', el => { const d = daysLeft(); el.textContent = d > 0 ? 'ruim ' + Math.floor(d / 7) + ' weken training' : 'de dag is daar'; });
 dash.draw('a-uren-status', el => { const s = dash.data('alpe'); if (s.status !== 'ok' || !s.data[0]) { el.textContent = '—'; return; } const u = s.data[0].uren;
   el.textContent = u < GOAL_LO ? 'eronder' : u > GOAL_HI ? 'erboven' : 'binnen het doel';
-  el.style.color = u < GOAL_LO ? 'var(--color-warn)' : u > GOAL_HI ? C_HOOG : C_GOED; });
+  el.style.color = u < GOAL_LO ? C_LAAG : u > GOAL_HI ? C_HOOG : C_GOED; });
 const HM_GOAL = 2200;
 dash.draw('a-maxbar', el => { const s = dash.data('alpe'); const v = s.status === 'ok' && s.data[0] ? s.data[0].max : 0; const i = document.createElement('i'); i.style.width = Math.min(100, v / HM_GOAL * 100) + '%'; el.replaceChildren(i); el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Meeste hoogtemeters in één rit ten opzichte van ' + HM_GOAL.toLocaleString('nl-NL') + ' meter'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', String(HM_GOAL)); el.setAttribute('aria-valuenow', String(v)); });
 for (const [name, col] of [['a-uren', 'uren'], ['a-hm', 'hm'], ['a-max', 'max']])
@@ -889,7 +889,7 @@ dash.draw('route', el => {
   svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 8 tot 10 uur');
   svg.selectAll('rect.past').data(weeks.filter(r => r.past)).join('rect').attr('class', 'past').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r.uren)).attr('height', r => y(0) - y(r.uren))
-    .style('fill', r => r.uren >= GOAL_LO && r.uren <= GOAL_HI ? C_GOED : r.uren > GOAL_HI ? C_HOOG : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+    .style('fill', r => r.uren >= GOAL_LO && r.uren <= GOAL_HI ? C_GOED : r.uren > GOAL_HI ? C_HOOG : C_LAAG);
   svg.selectAll('rect.future').data(weeks.filter(r => !r.past)).join('rect').attr('class', 'future').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI))
     .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)').style('stroke-dasharray', '2 2');
