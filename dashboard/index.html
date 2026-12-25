@@ -833,7 +833,7 @@ dash.draw('cd-days', el => { const d = daysLeft(); el.textContent = d > 0 ? d.to
 dash.draw('cd-weeks', el => { const d = daysLeft(); el.textContent = d > 0 ? 'ruim ' + Math.floor(d / 7) + ' weken training' : 'de dag is daar'; });
 dash.draw('a-uren-status', el => { const s = dash.data('alpe'); if (s.status !== 'ok' || !s.data[0]) { el.textContent = '—'; return; } const u = s.data[0].uren;
   el.textContent = u < GOAL_LO ? 'eronder' : u > GOAL_HI ? 'erboven' : 'binnen het doel';
-  el.style.color = u < GOAL_LO ? 'var(--color-warn)' : 'var(--color-ok)'; });
+  el.style.color = u < GOAL_LO ? 'var(--color-warn)' : u > GOAL_HI ? '#d93a3a' : 'var(--color-ok)'; });
 const HM_GOAL = 2200;
 dash.draw('a-maxbar', el => { const s = dash.data('alpe'); const v = s.status === 'ok' && s.data[0] ? s.data[0].max : 0; const i = document.createElement('i'); i.style.width = Math.min(100, v / HM_GOAL * 100) + '%'; el.replaceChildren(i); el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Meeste hoogtemeters in één rit ten opzichte van ' + HM_GOAL.toLocaleString('nl-NL') + ' meter'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', String(HM_GOAL)); el.setAttribute('aria-valuenow', String(v)); });
 for (const [name, col] of [['a-uren', 'uren'], ['a-hm', 'hm'], ['a-max', 'max']])
