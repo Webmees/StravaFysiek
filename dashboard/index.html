@@ -208,7 +208,7 @@
     <div class="ap-fig">
       <span class="ap-fig-label">Uren per week</span>
       <span class="ap-fig-val"><span data-draw="a-uren" data-source="alpe" data-field="uren">—</span><small>uur</small></span>
-      <span class="ap-fig-sub">doel 10 tot 12 uur, nu <span data-draw="a-uren-status">—</span></span>
+      <span class="ap-fig-sub">doel 8 tot 10 uur, nu <span data-draw="a-uren-status">—</span></span>
     </div>
     <div class="ap-fig">
       <span class="ap-fig-label">Hoogtemeters per week</span>
@@ -283,7 +283,7 @@
       <h2>De weken tot 3 juni</h2>
       <span class="ap-muted">trainingsuren per week; links wat je reed, rechts de weken die nog komen</span>
     </div>
-    <p class="ap-take">In <b data-draw="t-doelweken" data-source="trend" data-where="id=doelweken" data-field="nu">—</b> van de laatste <b data-draw="e-doelweken" data-source="trend" data-where="id=doelweken" data-field="eerder">—</b> weken trainde je minstens 10 uur. De band is je doel van 10 tot 12 uur; weken die het doel haalden zijn gekleurd, de andere grijs.</p>
+    <p class="ap-take">In <b data-draw="t-doelweken" data-source="trend" data-where="id=doelweken" data-field="nu">—</b> van de laatste <b data-draw="e-doelweken" data-source="trend" data-where="id=doelweken" data-field="eerder">—</b> weken trainde je minstens 8 uur. De band is je doel van 8 tot 10 uur; weken die het doel haalden zijn gekleurd, de andere grijs.</p>
     <div class="ap-chart" data-draw="route" data-source="weken">—</div>
   </section>
 
@@ -300,7 +300,7 @@
       <p><b>Specifiek</b> (week 17 tot 22): lange klimblokken op 85 tot 95 procent van je FTP, ritten met veel hoogtemeters.</p>
       <p><b>Afbouw en rit</b> (week 23 tot 25): minder volume, korte prikkels, fris aan de start.</p>
     </div>
-    <p class="ap-muted">Het plan begint bij je gemiddelde belasting in de vier weken voor 14 december, groeit drie weken met 4 procent per week en neemt dan een rustweek op 60 procent. Een week gaat nooit boven 12 uur. Dit is een eigen opzet, geen plan uit Strava.</p>
+    <p class="ap-muted">Het plan begint bij je gemiddelde belasting in de vier weken voor 14 december, groeit drie weken met 4 procent per week en neemt dan een rustweek op 60 procent. Een week gaat nooit boven 10 uur. Dit is een eigen opzet, geen plan uit Strava.</p>
   </section>
 
   <section class="ap-sec" id="c-klim" data-embeddable>
@@ -548,8 +548,8 @@ dash.calc('vormnu', {title: 'Belasting vandaag', description: 'Fitheid, vermoeid
   const l = fitness[fitness.length - 1];
   return [{ctl: l ? Math.round(l.conditie) : null, atl: l ? Math.round(l.vermoeidheid) : null, tsb: l ? Math.round(l.vorm) : null}];
 }});
-dash.calc('plan', {title: 'Weekplan naar 3 juni 2027', description: 'Begint bij de gemiddelde TSS per week in de 4 weken voor 14 december 2026. Drie weken +4% per week, dan een rustweek op 60%. Week 21-22 nog +4%, daarna 80%, 60% en 40%. Nooit meer dan 12 uur, omgerekend met je gemiddelde TSS per uur uit de 8 weken voor de start.', inputs: ['tss'], fn: (tss) => {
-  const DAY = 864e5, START = Date.UTC(2026, 11, 14), WEEKS = 25, MAX_UREN = 12;
+dash.calc('plan', {title: 'Weekplan naar 3 juni 2027', description: 'Begint bij de gemiddelde TSS per week in de 4 weken voor 14 december 2026. Drie weken +4% per week, dan een rustweek op 60%. Week 21-22 nog +4%, daarna 80%, 60% en 40%. Nooit meer dan 10 uur, omgerekend met je gemiddelde TSS per uur uit de 8 weken voor de start.', inputs: ['tss'], fn: (tss) => {
+  const DAY = 864e5, START = Date.UTC(2026, 11, 14), WEEKS = 25, MAX_UREN = 10;
   const before = (n) => tss.filter(a => { const d = Date.parse(a.datum); return d < START && d >= START - n * DAY; });
   const b4 = before(28), b8 = before(56);
   const base = Math.max(150, b4.reduce((s, a) => s + a.tss, 0) / 4);
@@ -642,7 +642,7 @@ dash.calc('klimcurve', {title: 'Klimtijd bij ander vermogen (geschat)', descript
   const out = []; for (let pc = 60; pc <= 120; pc += 5) { const w = Math.round(ftp * pc / 100); out.push({procent: pc, watt: w, wkg: +(w / kg).toFixed(2), minuten: Math.round(klimMinuten(w, kg))}); }
   return out;
 }});
-dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddelde van de laatste 7 ritten tegen de 7 ervoor; vorm is conditie min vermoeidheid van vandaag; weken met minstens 10 uur; week met de meeste hoogtemeters; kilometers dit jaar tegen vorig jaar op dezelfde dag van het jaar; snelheid van de laatste maand met wegritten tegen het gemiddelde van de drie maanden met wegritten daarvoor; uren per fiets over de laatste 12 maanden.', inputs: ['perf', 'fitness', 'weken', 'cumkm', 'speed', 'months'], fn: (perf, fitness, weken, cumkm, speed, months) => {
+dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddelde van de laatste 7 ritten tegen de 7 ervoor; vorm is conditie min vermoeidheid van vandaag; weken met minstens 8 uur; week met de meeste hoogtemeters; kilometers dit jaar tegen vorig jaar op dezelfde dag van het jaar; snelheid van de laatste maand met wegritten tegen het gemiddelde van de drie maanden met wegritten daarvoor; uren per fiets over de laatste 12 maanden.', inputs: ['perf', 'fitness', 'weken', 'cumkm', 'speed', 'months'], fn: (perf, fitness, weken, cumkm, speed, months) => {
   const mean = v => v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
   const rnd = (v, d) => v == null ? null : +v.toFixed(d);
   const rows = [];
@@ -652,7 +652,7 @@ dash.calc('trend', {title: 'Conclusies bij de grafieken', description: 'Gemiddel
   }
   const last = fitness[fitness.length - 1];
   rows.push({id: 'vorm', nu: last ? rnd(last.vorm, 1) : null, eerder: null, datum: null});
-  rows.push({id: 'doelweken', nu: weken.filter(w => w.uren >= 10).length, eerder: weken.length, datum: null});
+  rows.push({id: 'doelweken', nu: weken.filter(w => w.uren >= 8).length, eerder: weken.length, datum: null});
   const top = weken.reduce((b, w) => !b || w.hm > b.hm ? w : b, null);
   rows.push({id: 'hmweek', nu: top ? top.hm : null, eerder: null, datum: top ? top.tot : null});
   const t = new Date(), y = t.getFullYear(), dag = Math.round((Date.UTC(y, t.getMonth(), t.getDate()) - Date.UTC(y, 0, 1)) / 864e5) + 1;
@@ -827,7 +827,7 @@ for (const [name, col, unit, label] of [['watt', 'watt', 'W', 'Gemiddeld vermoge
   });
 }
 
-const RACE = Date.UTC(2027, 5, 3), GOAL_LO = 10, GOAL_HI = 12;
+const RACE = Date.UTC(2027, 5, 3), GOAL_LO = 8, GOAL_HI = 10;
 const daysLeft = () => { const t = new Date(); return Math.round((RACE - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 dash.draw('cd-days', el => { const d = daysLeft(); el.textContent = d > 0 ? d.toLocaleString('nl-NL') : '0'; });
 dash.draw('cd-weeks', el => { const d = daysLeft(); el.textContent = d > 0 ? 'ruim ' + Math.floor(d / 7) + ' weken training' : 'de dag is daar'; });
@@ -843,10 +843,10 @@ for (const [name, col, unit, c] of [['w-hm', 'hm', 'm', 0]]) {
     const d = state(el, 'weken'); if (!d) return;
     const f = frame(el, col === 'uren' ? 'Trainingsuren per week' : 'Hoogtemeters per week'), {svg, w, h, m} = f;
     const x = d3.scaleBand(d.map(r => r.tot), [m.l, w - m.r]).padding(.25);
-    const y = d3.scaleLinear([0, col === 'uren' ? Math.max(13, d3.max(d, r => r.uren)) : d3.max(d, r => r[col]) || 1], [h - m.b, m.t]).nice();
+    const y = d3.scaleLinear([0, col === 'uren' ? Math.max(11, d3.max(d, r => r.uren)) : d3.max(d, r => r[col]) || 1], [h - m.b, m.t]).nice();
     const step = Math.ceil(d.length / Math.max(3, Math.floor(w / 70))), fmt = nl.utcFormat('%e %b');
     axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => (d.length - 1 - i) % step === 0)));
-    if (col === 'uren') svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(12)).attr('height', y(10) - y(12)).style('fill', 'var(--color-ok)').style('opacity', .25);
+    if (col === 'uren') svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(10)).attr('height', y(8) - y(10)).style('fill', 'var(--color-ok)').style('opacity', .25);
     svg.selectAll('rect.bar').data(d).join('rect').attr('class', 'bar').attr('rx', 2).attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r[col])).attr('height', r => y(0) - y(r[col])).style('fill', dash.colors[c]);
     hover(f, px => { const r = d[Math.max(0, Math.min(d.length - 1, Math.floor((px - x.range()[0]) / x.step())))]; if (r) f.show(px, ['week tot en met ' + dayFmt(new Date(r.tot)), num(r[col]) + ' ' + unit]); }, d.map(r => x(r.tot) + x.bandwidth() / 2));
   });
@@ -881,11 +881,11 @@ dash.draw('route', el => {
     .concat(Array.from({length: nFuture}, (_, k) => ({tot: new Date(Math.min(RACE, today + (k + 1) * 7 * day)).toISOString().slice(0, 10), uren: null, past: false})));
   const f = frame(el, 'Trainingsuren per week van de laatste 12 weken en de weken tot 3 juni 2027. Weken binnen het doel zijn in de accentkleur, weken eronder grijs.'), {svg, w, h, m} = f; m.r = 16;
   const x = d3.scaleBand(weeks.map(r => r.tot), [m.l, w - m.r]).paddingInner(.22);
-  const y = d3.scaleLinear([0, Math.max(14, d3.max(d, r => r.uren) || 0)], [h - m.b, m.t + 18]).nice();
+  const y = d3.scaleLinear([0, Math.max(12, d3.max(d, r => r.uren) || 0)], [h - m.b, m.t + 18]).nice();
   const fmt = nl.utcFormat('%e %b'), every = Math.max(1, Math.ceil(weeks.length / Math.max(3, Math.floor(w / 80))));
   axes(f, x, y, k => fmt(new Date(k)), a => a.tickValues(x.domain().filter((_, i) => (weeks.length - 1 - i) % every === 0)));
   svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI)).style('fill', 'var(--color-ok)').style('opacity', .24);
-  svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 10 tot 12 uur');
+  svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 8 tot 10 uur');
   svg.selectAll('rect.past').data(weeks.filter(r => r.past)).join('rect').attr('class', 'past').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r.uren)).attr('height', r => y(0) - y(r.uren))
     .style('fill', r => r.uren >= GOAL_LO ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
