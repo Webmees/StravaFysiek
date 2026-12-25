@@ -283,7 +283,7 @@
       <h2>De weken tot 3 juni</h2>
       <span class="ap-muted">trainingsuren per week; links wat je reed, rechts de weken die nog komen</span>
     </div>
-    <p class="ap-take">In <b data-draw="t-doelweken" data-source="trend" data-where="id=doelweken" data-field="nu">—</b> van de laatste <b data-draw="e-doelweken" data-source="trend" data-where="id=doelweken" data-field="eerder">—</b> weken trainde je minstens 8 uur. De band is je doel van 8 tot 10 uur; weken die het doel haalden zijn gekleurd, de andere grijs.</p>
+    <p class="ap-take">In <b data-draw="t-doelweken" data-source="trend" data-where="id=doelweken" data-field="nu">—</b> van de laatste <b data-draw="e-doelweken" data-source="trend" data-where="id=doelweken" data-field="eerder">—</b> weken trainde je minstens 8 uur. De band is je doel van 8 tot 10 uur; weken binnen het doel zijn groen, weken eronder grijs.</p>
     <div class="ap-chart" data-draw="route" data-source="weken">—</div>
   </section>
 
@@ -879,7 +879,7 @@ dash.draw('route', el => {
   const nFuture = Math.max(0, Math.ceil((RACE - today) / (7 * day)));
   const weeks = d.map(r => ({tot: r.tot, uren: r.uren, past: true}))
     .concat(Array.from({length: nFuture}, (_, k) => ({tot: new Date(Math.min(RACE, today + (k + 1) * 7 * day)).toISOString().slice(0, 10), uren: null, past: false})));
-  const f = frame(el, 'Trainingsuren per week van de laatste 12 weken en de weken tot 3 juni 2027. Weken binnen het doel zijn in de accentkleur, weken eronder grijs.'), {svg, w, h, m} = f; m.r = 16;
+  const f = frame(el, 'Trainingsuren per week van de laatste 12 weken en de weken tot 3 juni 2027. Weken binnen het doel zijn groen, weken eronder grijs.'), {svg, w, h, m} = f; m.r = 16;
   const x = d3.scaleBand(weeks.map(r => r.tot), [m.l, w - m.r]).paddingInner(.22);
   const y = d3.scaleLinear([0, Math.max(12, d3.max(d, r => r.uren) || 0)], [h - m.b, m.t + 18]).nice();
   const fmt = nl.utcFormat('%e %b'), every = Math.max(1, Math.ceil(weeks.length / Math.max(3, Math.floor(w / 80))));
@@ -888,7 +888,7 @@ dash.draw('route', el => {
   svg.append('text').attr('x', w - m.r).attr('y', y(GOAL_HI) - 4).attr('text-anchor', 'end').text('doel 8 tot 10 uur');
   svg.selectAll('rect.past').data(weeks.filter(r => r.past)).join('rect').attr('class', 'past').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', r => y(r.uren)).attr('height', r => y(0) - y(r.uren))
-    .style('fill', r => r.uren >= GOAL_LO ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
+    .style('fill', r => r.uren >= GOAL_LO && r.uren <= GOAL_HI ? 'var(--color-ok)' : r.uren > GOAL_HI ? dash.colors[0] : 'color-mix(in srgb, var(--color-fg) 40%, transparent)');
   svg.selectAll('rect.future').data(weeks.filter(r => !r.past)).join('rect').attr('class', 'future').attr('rx', 2)
     .attr('x', r => x(r.tot)).attr('width', x.bandwidth()).attr('y', y(GOAL_HI)).attr('height', y(GOAL_LO) - y(GOAL_HI))
     .style('fill', 'none').style('stroke', 'color-mix(in srgb, var(--color-fg) 50%, transparent)').style('stroke-dasharray', '2 2');
