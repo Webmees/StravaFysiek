@@ -204,7 +204,7 @@
   </header>
 
   <section class="ap-ledger" id="c-alpe" data-embeddable aria-label="Stand van de training">
-    <div class="ap-fig-group"><span>Richting de rit: 2 beklimmingen, samen ongeveer 2.200 hoogtemeters</span><span>gemiddelde van de laatste 4 weken</span></div>
+    <div class="ap-fig-group"><span>Richting de rit: 3 beklimmingen, samen ongeveer 3.360 hoogtemeters</span><span>gemiddelde van de laatste 4 weken</span></div>
     <div class="ap-fig">
       <span class="ap-fig-label">Uren per week</span>
       <span class="ap-fig-val"><span data-draw="a-uren" data-source="alpe" data-field="uren">—</span><small>uur</small></span>
@@ -219,7 +219,7 @@
       <span class="ap-fig-label">Zwaarste klimrit, 12 weken</span>
       <span class="ap-fig-val"><span data-draw="a-max" data-source="alpe" data-field="max">—</span><small>m</small></span>
       <div class="ap-meter" data-draw="a-maxbar"></div>
-      <span class="ap-fig-sub">van de 2.200 m op de dag zelf</span>
+      <span class="ap-fig-sub">van de 3.360 m op de dag zelf</span>
     </div>
     <div class="ap-fig-group"><span>Trainingsbelasting vandaag</span><span>geschat, zie uitleg bij Vorm en volume</span></div>
     <div class="ap-fig" id="t-ctl">
@@ -316,9 +316,9 @@
       <div class="ap-fig"><span class="ap-fig-label">Watt per kilo</span><span class="ap-fig-val" data-draw="k-wkg2" data-source="klim" data-field="wkg">—</span><span class="ap-fig-sub">FTP gedeeld door je gewicht</span></div>
       <div class="ap-fig"><span class="ap-fig-label">Eén klim, rustig</span><span class="ap-fig-val" data-draw="k-trust2" data-source="klim" data-field="t_rustig_txt">—</span><span class="ap-fig-sub">op 80 procent van je FTP</span></div>
       <div class="ap-fig"><span class="ap-fig-label">Eén klim, alles geven</span><span class="ap-fig-val" data-draw="k-thard2" data-source="klim" data-field="t_hard_txt">—</span><span class="ap-fig-sub">op 95 procent van je FTP</span></div>
-      <div class="ap-fig"><span class="ap-fig-label">Twee beklimmingen</span><span class="ap-fig-val" data-draw="k-twee" data-source="klim" data-field="twee_txt">—</span><span class="ap-fig-sub">rustig, met afdalingen en pauzes</span></div>
+      <div class="ap-fig"><span class="ap-fig-label">Drie beklimmingen</span><span class="ap-fig-val" data-draw="k-twee" data-source="klim" data-field="twee_txt">—</span><span class="ap-fig-sub">rustig, met afdalingen en pauzes</span></div>
     </div>
-    <p class="ap-take">Hoe vaak haal je hem? Eén ronde (klimmen op 80 procent, afdalen en een korte pauze) kost ongeveer <b data-draw="k-ronde" data-source="klim" data-field="ronde_txt">—</b>. Je doel van twee beklimmingen is dus een dag van ongeveer <b data-draw="k-twee2" data-source="klim" data-field="twee_txt">—</b> op de fiets; elke extra beklimming kost zo'n <b data-draw="k-ronde2" data-source="klim" data-field="ronde_txt">—</b> meer.</p>
+    <p class="ap-take">Hoe vaak haal je hem? Eén ronde (klimmen op 80 procent, afdalen en een korte pauze) kost ongeveer <b data-draw="k-ronde" data-source="klim" data-field="ronde_txt">—</b>. Je doel van drie beklimmingen is dus een dag van ongeveer <b data-draw="k-twee2" data-source="klim" data-field="twee_txt">—</b> op de fiets; elke extra beklimming kost zo'n <b data-draw="k-ronde2" data-source="klim" data-field="ronde_txt">—</b> meer.</p>
     <h3>Klimtijd bij ander vermogen</h3>
     <p class="ap-muted">Zo verandert je tijd als je FTP stijgt of daalt. De stip is je huidige FTP.</p>
     <div class="ap-chart" data-draw="klimcurve" data-source="klimcurve">—</div>
@@ -629,12 +629,12 @@ const klimMinuten = (watt, kg) => {
   return KLIM.km * 1000 / lo / 60;
 };
 const duur = min => { if (min == null) return '—'; const t = Math.round(min), h = Math.floor(t / 60), mm = t % 60; return h ? h + ' uur ' + String(mm).padStart(2, '0') + ' min' : mm + ' min'; };
-dash.calc('klim', {title: 'Voorspelde klimtijd Alpe d\'Huez (geschat)', description: 'Natuurkundig model: 13,8 km, 1.120 hm, fiets en kleding 10 kg, Crr 0,005, CdA 0,40, luchtdichtheid 1,1, 97,5% rendement, windstil. Rustig = 80% FTP, alles geven = 95% FTP. Ronde = rustige klim + 45 min afdalen en pauze; twee beklimmingen = twee rondes. Tijden in minuten.', inputs: ['zones', 'profiel'], fn: (zones, profiel) => {
+dash.calc('klim', {title: 'Voorspelde klimtijd Alpe d\'Huez (geschat)', description: 'Natuurkundig model: 13,8 km, 1.120 hm, fiets en kleding 10 kg, Crr 0,005, CdA 0,40, luchtdichtheid 1,1, 97,5% rendement, windstil. Rustig = 80% FTP, alles geven = 95% FTP. Ronde = rustige klim + 45 min afdalen en pauze; drie beklimmingen = drie rondes. Tijden in minuten.', inputs: ['zones', 'profiel'], fn: (zones, profiel) => {
   const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null, kg = profiel[0] ? profiel[0].gewicht : null;
   if (!ftp || !kg) return [{ftp, gewicht: kg, wkg: null, p_rustig: null, t_rustig: null, p_hard: null, t_hard: null, ronde: null, twee: null}];
   const pr = Math.round(ftp * 0.8), ph = Math.round(ftp * 0.95), tr = klimMinuten(pr, kg), th = klimMinuten(ph, kg);
   const ronde = tr + KLIM.rondeExtraMin;
-  return [{ftp, gewicht: kg, wkg: +(ftp / kg).toFixed(2), p_rustig: pr, t_rustig: Math.round(tr), p_hard: ph, t_hard: Math.round(th), ronde: Math.round(ronde), twee: Math.round(2 * ronde), t_rustig_txt: duur(tr), t_hard_txt: duur(th), ronde_txt: duur(ronde), twee_txt: duur(2 * ronde)}];
+  return [{ftp, gewicht: kg, wkg: +(ftp / kg).toFixed(2), p_rustig: pr, t_rustig: Math.round(tr), p_hard: ph, t_hard: Math.round(th), ronde: Math.round(ronde), twee: Math.round(3 * ronde), t_rustig_txt: duur(tr), t_hard_txt: duur(th), ronde_txt: duur(ronde), twee_txt: duur(3 * ronde)}];
 }});
 dash.calc('klimcurve', {title: 'Klimtijd bij ander vermogen (geschat)', description: 'Hetzelfde model voor 60 tot 120 procent van je FTP, in stappen van 5 procent. Tijden in minuten.', inputs: ['zones', 'profiel'], fn: (zones, profiel) => {
   const ftp = zones[0] && zones[0].ftp ? +zones[0].ftp : null, kg = profiel[0] ? profiel[0].gewicht : null;
@@ -835,7 +835,7 @@ dash.draw('cd-weeks', el => { const d = daysLeft(); el.textContent = d > 0 ? 'ru
 dash.draw('a-uren-status', el => { const s = dash.data('alpe'); if (s.status !== 'ok' || !s.data[0]) { el.textContent = '—'; return; } const u = s.data[0].uren;
   el.textContent = u < GOAL_LO ? 'eronder' : u > GOAL_HI ? 'erboven' : 'binnen het doel';
   el.style.color = u < GOAL_LO ? C_LAAG : u > GOAL_HI ? C_HOOG : C_GOED; });
-const HM_GOAL = 2200;
+const HM_GOAL = 3360;
 dash.draw('a-maxbar', el => { const s = dash.data('alpe'); const v = s.status === 'ok' && s.data[0] ? s.data[0].max : 0; const i = document.createElement('i'); i.style.width = Math.min(100, v / HM_GOAL * 100) + '%'; el.replaceChildren(i); el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Meeste hoogtemeters in één rit ten opzichte van ' + HM_GOAL.toLocaleString('nl-NL') + ' meter'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', String(HM_GOAL)); el.setAttribute('aria-valuenow', String(v)); });
 for (const [name, col] of [['a-uren', 'uren'], ['a-hm', 'hm'], ['a-max', 'max']])
   dash.draw(name, el => { const d = state(el, 'alpe'); if (d) el.textContent = num(d[0][col]); });
