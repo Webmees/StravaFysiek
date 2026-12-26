@@ -143,14 +143,14 @@
 }
 
 /* eigentijdse laag: glas, gloed, kleurverloop en mono-labels */
-.ap{--ap-a2:#7c6cf0;--ap-a3:#35b6e6;--ap-card:color-mix(in srgb,var(--color-fg) 3%,var(--color-bg));--ap-edge:color-mix(in srgb,var(--color-fg) 10%,transparent);--ap-r:18px;--ap-glow:0 0 0 1px var(--ap-edge),0 1px 0 rgba(255,255,255,.06) inset,0 12px 32px -16px color-mix(in srgb,var(--ap-a2) 45%,transparent);--ap-mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;font-feature-settings:"tnum" 1,"ss01" 1;-webkit-font-smoothing:antialiased}
+.ap{--ap-a2:#8d98a5;--ap-a3:#cfd6dc;--ap-card:color-mix(in srgb,var(--color-fg) 3%,var(--color-bg));--ap-edge:color-mix(in srgb,var(--color-fg) 10%,transparent);--ap-r:18px;--ap-glow:0 0 0 1px var(--ap-edge),0 1px 0 rgba(255,255,255,.06) inset,0 12px 32px -16px rgba(0,0,0,.28);--ap-mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;font-feature-settings:"tnum" 1,"ss01" 1;-webkit-font-smoothing:antialiased}
 .ap-hero{position:relative;overflow:hidden;isolation:isolate;padding:clamp(24px,4.4vw,46px);border-radius:26px;border:0;background:radial-gradient(70% 120% at 0% 0%,color-mix(in srgb,var(--ap-accent) 34%,transparent),transparent 62%),radial-gradient(60% 110% at 100% 0%,color-mix(in srgb,var(--ap-a2) 32%,transparent),transparent 60%),radial-gradient(70% 90% at 60% 120%,color-mix(in srgb,var(--ap-a3) 24%,transparent),transparent 60%),var(--ap-card);box-shadow:var(--ap-glow);margin-top:var(--cds-gap-sm);align-items:center}
 .ap-hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--ap-edge) 1px,transparent 1px),linear-gradient(90deg,var(--ap-edge) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(80% 100% at 50% 0%,#000,transparent);mask-image:radial-gradient(80% 100% at 50% 0%,#000,transparent);opacity:.6;pointer-events:none}
 .ap h1{font-size:clamp(1.9rem,4.6vw,3.1rem);letter-spacing:-.04em;line-height:1.02;font-weight:var(--cds-font-weight-medium)}
 .ap-hero-text .ap-take{color:var(--color-fg);max-width:56ch}
-.ap-hero-text .ap-take::before{content:"✦ Samenvatting";display:inline-block;margin-right:10px;padding:3px 10px;border-radius:999px;font:500 11px/1.4 var(--ap-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg);background:color-mix(in srgb,var(--ap-a2) 22%,transparent);border:1px solid color-mix(in srgb,var(--ap-a2) 40%,transparent);vertical-align:2px}
+.ap-hero-text .ap-take::before{content:"✦ Samenvatting";display:inline-block;margin-right:10px;padding:3px 10px;border-radius:999px;font:500 11px/1.4 var(--ap-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg);background:color-mix(in srgb,var(--ap-a2) 24%,transparent);border:1px solid color-mix(in srgb,var(--ap-a2) 50%,transparent);vertical-align:2px}
 .ap-count{padding:16px 22px;border-radius:20px;background:color-mix(in srgb,var(--color-bg) 55%,transparent);border:1px solid var(--ap-edge);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);justify-content:flex-start;gap:var(--cds-gap-md);flex-wrap:nowrap}
-.ap-count-num{background:linear-gradient(120deg,var(--color-fg) 20%,var(--ap-a2) 70%,var(--ap-a3));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-size:clamp(3.2rem,6.4vw,5.4rem);letter-spacing:-.05em}
+.ap-count-num{background:linear-gradient(120deg,var(--color-fg) 35%,var(--ap-a2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-size:clamp(3.2rem,6.4vw,5.4rem);letter-spacing:-.05em}
 .ap-count-side span:last-child{font-family:var(--ap-mono);font-size:12px;letter-spacing:.02em}
 .ap-bord-hero{box-shadow:0 8px 20px -6px rgba(0,0,0,.5);margin-inline-start:auto;border-radius:10px}
 .ap-ledger{border:0;gap:12px;margin-top:var(--cds-gap-lg)}
@@ -161,11 +161,11 @@
 .ap-fig-val{font-size:clamp(1.65rem,3vw,2.3rem);letter-spacing:-.04em;line-height:1.08;font-weight:var(--cds-font-weight-medium)}
 .ap-fig-group{border:0;padding:6px 2px 0;font-family:var(--ap-mono);font-size:12px;letter-spacing:.01em}
 .ap-meter{height:6px;border-radius:3px;background:var(--ap-edge)}
-.ap-meter>i{background:linear-gradient(90deg,var(--ap-accent),var(--ap-a3));border-radius:3px;box-shadow:0 0 12px color-mix(in srgb,var(--ap-a3) 60%,transparent)}
+.ap-meter>i{background:linear-gradient(90deg,var(--ap-accent),var(--ap-a2));border-radius:3px}
 .ap-sec{padding-top:calc(var(--cds-gap-xl) * 1.5)}
 .ap-sec-head{border-bottom:1px solid var(--ap-edge);padding-bottom:10px}
 .ap-sec-head h2{font-size:clamp(1.25rem,2.3vw,1.6rem);letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
-.ap-sec-head h2::before{content:"";width:8px;height:8px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,var(--ap-accent),var(--ap-a2));box-shadow:0 0 10px color-mix(in srgb,var(--ap-a2) 70%,transparent)}
+.ap-sec-head h2::before{content:"";width:8px;height:8px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,var(--ap-accent),var(--ap-a2));box-shadow:0 0 8px color-mix(in srgb,var(--ap-accent) 55%,transparent)}
 .ap-cols,.ap-cols3{column-gap:16px;row-gap:16px}
 .ap-panel{padding:20px 22px 18px;border:0;border-radius:var(--ap-r);background:var(--ap-card);box-shadow:var(--ap-glow);gap:10px}
 .ap-panel .ap-panel{padding:0;border:0;box-shadow:none;background:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -179,7 +179,7 @@
 .ap-gravel{box-shadow:none}
 .ap-gravel td:first-child{border-radius:10px 0 0 10px}
 .ap-gravel td:last-child{border-radius:0 10px 10px 0}
-.ap-btn{border-radius:12px;padding:9px 20px;color:#fff;border:0;background:linear-gradient(120deg,var(--ap-a2),var(--ap-a3));font-weight:var(--cds-font-weight-medium);box-shadow:0 8px 20px -10px var(--ap-a2)}
+.ap-btn{border-radius:12px;padding:9px 20px;color:#fff;border:0;background:linear-gradient(120deg,#14181c,#4b535c);font-weight:var(--cds-font-weight-medium);box-shadow:0 8px 20px -12px rgba(0,0,0,.6)}
 .ap-btn:hover{filter:brightness(1.08)}
 .ap-form input,.ap-controls .dash-select{border-radius:12px}
 .ap-controls .dash-select{border:1px solid var(--ap-edge);background:var(--color-bg);padding:6px 14px;font-family:var(--ap-mono);font-size:12px}
