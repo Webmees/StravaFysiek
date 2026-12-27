@@ -197,18 +197,19 @@
   .ap-panel{padding:16px 16px 14px}
   .ap-details{padding:14px 16px}
 }
-.ap-notes-form{grid-template-columns:minmax(150px,200px) minmax(0,1fr) auto}
+.ap-notes-form{grid-template-columns:minmax(150px,200px) minmax(0,1fr) auto auto}
 .ap-notes-form .ap-notes-wide input{width:100%;box-sizing:border-box}
 .ap-notes{display:flex;flex-direction:column;margin-top:var(--cds-gap-sm)}
-.ap-note{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:0 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--ap-edge,var(--ap-line))}
+.ap-note{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;gap:0 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--ap-edge,var(--ap-line))}
 .ap-note:last-child{border-bottom:0}
+.ap-note-e{font-size:1.15em;line-height:1}
 .ap-note-d{color:var(--ap-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-note-s{color:var(--ap-soft)}
 .ap-note-t{overflow-wrap:anywhere;white-space:pre-wrap}
 .ap-note-x{all:unset;cursor:pointer;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--ap-soft);border-radius:8px;font-size:18px;line-height:1}
 .ap-note-x:hover{background:color-mix(in srgb,var(--color-fg) 8%,transparent);color:var(--color-fg)}
 .ap-note-x:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
-.ap-note-edit{grid-template-columns:minmax(140px,190px) minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.ap-note-edit{grid-template-columns:minmax(140px,190px) minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .ap-note-edit input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--ap-edge,var(--ap-line));border-radius:8px;padding:6px 10px;min-height:38px;min-width:0;box-sizing:border-box;width:100%}
 .ap-note-no{padding:0 8px;font-size:var(--ap-small)}
 @media (max-width:600px){.ap-notes-form{grid-template-columns:1fr}.ap-note-edit{grid-template-columns:1fr 1fr}.ap-note-edit input:nth-child(2){grid-column:1/-1}}
@@ -483,6 +484,7 @@
       <form class="ap-form ap-notes-form" id="nt-form" autocomplete="off">
         <label>Datum <input id="nt-datum" type="date" required></label>
         <label class="ap-notes-wide">Notitie <input id="nt-tekst" type="text" maxlength="400" placeholder="Bijvoorbeeld: nieuwe banden gemonteerd" required></label>
+        <label>Stemming <select id="nt-stem" class="dash-select"><option value="pos">🙂 Positief</option><option value="neu" selected>😐 Neutraal</option><option value="neg">🙁 Negatief</option></select></label>
         <button type="submit" class="ap-btn">Toevoegen</button>
       </form>
       <p class="ap-muted" id="nt-leeg" role="status" hidden>Vul een datum en een notitie in.</p>
@@ -1192,6 +1194,8 @@ herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemidd
 })();
 
 const notePad = n => String(n).padStart(2, '0');
+const NOTE_EMO = {pos: '🙂', neu: '😐', neg: '🙁'}, NOTE_NAAM = {pos: 'positief', neu: 'neutraal', neg: 'negatief'};
+const noteStem = v => NOTE_EMO[v] ? v : 'neu';
 const noteDatum = d => String(d).split('-').reverse().join('-');
 let noteEdit = null;
 const noteDoc = async id => { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); return db.doc('data/users/' + await user.id() + '/notities/items/' + id); };
@@ -1207,20 +1211,23 @@ dash.draw('notities', el => {
       row.classList.add('ap-note-edit');
       const di = document.createElement('input'); di.type = 'date'; di.value = r.datum; di.required = true; di.setAttribute('aria-label', 'Datum');
       const ti = document.createElement('input'); ti.type = 'text'; ti.value = r.tekst; ti.maxLength = 400; ti.setAttribute('aria-label', 'Notitie');
+      const si = document.createElement('select'); si.className = 'dash-select'; si.setAttribute('aria-label', 'Stemming');
+      ['pos', 'neu', 'neg'].forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = NOTE_EMO[k] + ' ' + NOTE_NAAM[k][0].toUpperCase() + NOTE_NAAM[k].slice(1); if (k === noteStem(r.stemming)) o.selected = true; si.append(o); });
       const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ap-btn ap-note-ok'; ok.textContent = 'Opslaan';
       const no = document.createElement('button'); no.type = 'button'; no.className = 'ap-note-x ap-note-no'; no.textContent = 'Annuleren';
       const save = async () => {
         const dv = di.value, tv = ti.value.trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dv) || !tv) { const p = document.querySelector('#nt-leeg'); if (p) p.hidden = false; return; }
-        try { const d = await noteDoc(r.id); await d.set({id: r.id, datum: dv, tekst: tv, t: r.t || Date.now()}); noteEdit = null; dash.draw('notities'); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
+        try { const d = await noteDoc(r.id); await d.set({id: r.id, datum: dv, tekst: tv, stemming: si.value, t: r.t || Date.now()}); noteEdit = null; dash.draw('notities'); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
       };
       ok.addEventListener('click', save);
       ti.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } else if (ev.key === 'Escape') { noteEdit = null; dash.draw('notities'); } });
       no.addEventListener('click', () => { noteEdit = null; dash.draw('notities'); });
-      row.append(di, ti, ok, no);
+      row.append(di, ti, si, ok, no);
       el.append(row);
       return;
     }
+    const em = document.createElement('span'); em.className = 'ap-note-e'; em.textContent = NOTE_EMO[noteStem(r.stemming)]; em.setAttribute('role', 'img'); em.setAttribute('aria-label', NOTE_NAAM[noteStem(r.stemming)]);
     const d = document.createElement('span'); d.className = 'ap-note-d'; d.textContent = noteDatum(r.datum);
     const sep = document.createElement('span'); sep.className = 'ap-note-s'; sep.textContent = '-';
     const t = document.createElement('span'); t.className = 'ap-note-t'; t.textContent = r.tekst;
@@ -1230,7 +1237,7 @@ dash.draw('notities', el => {
     x.addEventListener('click', async () => {
       try { await (await noteDoc(r.id)).delete(); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
     });
-    row.append(d, sep, t, e, x);
+    row.append(em, d, sep, t, e, x);
     el.append(row);
   });
 });
@@ -1241,12 +1248,12 @@ dash.draw('notities', el => {
   if (dag && !dag.value) { const t = new Date(); dag.value = t.getFullYear() + '-' + notePad(t.getMonth() + 1) + '-' + notePad(t.getDate()); }
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
-    const datum = dag.value, txt = tekst.value.trim();
+    const datum = dag.value, txt = tekst.value.trim(), stem = noteStem((q('#nt-stem') || {}).value);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || !txt) { msg('#nt-leeg'); return; }
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
       const t = Date.now(), id = datum + '-' + t;
-      await db.doc('data/users/' + await user.id() + '/notities/items/' + id).set({id, datum, tekst: txt, t});
+      await db.doc('data/users/' + await user.id() + '/notities/items/' + id).set({id, datum, tekst: txt, stemming: stem, t});
       tekst.value = ''; msg('');
     } catch (e) { msg('#nt-fout'); }
   });
