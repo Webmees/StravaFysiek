@@ -200,7 +200,7 @@
 .ap-notes-form{grid-template-columns:minmax(150px,200px) minmax(0,1fr) auto}
 .ap-notes-form .ap-notes-wide input{width:100%;box-sizing:border-box}
 .ap-notes{display:flex;flex-direction:column;margin-top:var(--cds-gap-sm)}
-.ap-note{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:0 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--ap-edge,var(--ap-line))}
+.ap-note{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:0 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--ap-edge,var(--ap-line))}
 .ap-note:last-child{border-bottom:0}
 .ap-note-d{color:var(--ap-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-note-s{color:var(--ap-soft)}
@@ -208,7 +208,10 @@
 .ap-note-x{all:unset;cursor:pointer;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--ap-soft);border-radius:8px;font-size:18px;line-height:1}
 .ap-note-x:hover{background:color-mix(in srgb,var(--color-fg) 8%,transparent);color:var(--color-fg)}
 .ap-note-x:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
-@media (max-width:600px){.ap-notes-form{grid-template-columns:1fr}.ap-note{grid-template-columns:auto auto minmax(0,1fr) auto}}
+.ap-note-edit{grid-template-columns:minmax(140px,190px) minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.ap-note-edit input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--ap-edge,var(--ap-line));border-radius:8px;padding:6px 10px;min-height:38px;min-width:0;box-sizing:border-box;width:100%}
+.ap-note-no{padding:0 8px;font-size:var(--ap-small)}
+@media (max-width:600px){.ap-notes-form{grid-template-columns:1fr}.ap-note-edit{grid-template-columns:1fr 1fr}.ap-note-edit input:nth-child(2){grid-column:1/-1}}
 </style>
 <div class="ap">
   <header class="ap-hero" id="hero">
@@ -1190,6 +1193,8 @@ herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemidd
 
 const notePad = n => String(n).padStart(2, '0');
 const noteDatum = d => String(d).split('-').reverse().join('-');
+let noteEdit = null;
+const noteDoc = async id => { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); return db.doc('data/users/' + await user.id() + '/notities/items/' + id); };
 dash.draw('notities', el => {
   const s = dash.data('notities');
   el.replaceChildren();
@@ -1198,14 +1203,34 @@ dash.draw('notities', el => {
   if (!rows.length) { el.textContent = 'Nog geen notities.'; return; }
   rows.forEach(r => {
     const row = document.createElement('div'); row.className = 'ap-note'; row.dataset.key = r.id;
+    if (noteEdit === r.id) {
+      row.classList.add('ap-note-edit');
+      const di = document.createElement('input'); di.type = 'date'; di.value = r.datum; di.required = true; di.setAttribute('aria-label', 'Datum');
+      const ti = document.createElement('input'); ti.type = 'text'; ti.value = r.tekst; ti.maxLength = 400; ti.setAttribute('aria-label', 'Notitie');
+      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ap-btn ap-note-ok'; ok.textContent = 'Opslaan';
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'ap-note-x ap-note-no'; no.textContent = 'Annuleren';
+      const save = async () => {
+        const dv = di.value, tv = ti.value.trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dv) || !tv) { const p = document.querySelector('#nt-leeg'); if (p) p.hidden = false; return; }
+        try { const d = await noteDoc(r.id); await d.set({id: r.id, datum: dv, tekst: tv, t: r.t || Date.now()}); noteEdit = null; dash.draw('notities'); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
+      };
+      ok.addEventListener('click', save);
+      ti.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } else if (ev.key === 'Escape') { noteEdit = null; dash.draw('notities'); } });
+      no.addEventListener('click', () => { noteEdit = null; dash.draw('notities'); });
+      row.append(di, ti, ok, no);
+      el.append(row);
+      return;
+    }
     const d = document.createElement('span'); d.className = 'ap-note-d'; d.textContent = noteDatum(r.datum);
     const sep = document.createElement('span'); sep.className = 'ap-note-s'; sep.textContent = '-';
     const t = document.createElement('span'); t.className = 'ap-note-t'; t.textContent = r.tekst;
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ap-note-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Verwijder notitie van ' + noteDatum(r.datum));
+    const e = document.createElement('button'); e.type = 'button'; e.className = 'ap-note-x'; e.textContent = '✎'; e.setAttribute('aria-label', 'Pas notitie van ' + noteDatum(r.datum) + ' aan');
+    e.addEventListener('click', () => { noteEdit = r.id; dash.draw('notities'); });
     x.addEventListener('click', async () => {
-      try { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); await db.doc('data/users/' + await user.id() + '/notities/items/' + r.id).delete(); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
+      try { await (await noteDoc(r.id)).delete(); } catch (e) { const p = document.querySelector('#nt-fout'); if (p) p.hidden = false; }
     });
-    row.append(d, sep, t, x);
+    row.append(d, sep, t, e, x);
     el.append(row);
   });
 });
