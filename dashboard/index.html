@@ -205,7 +205,8 @@
 .ap-stem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--cds-font-size-body)}
 .ap-stem:empty{display:none}
 .ap-stem svg{flex:none}
-.ap-stem small{color:var(--ap-soft);font-size:var(--ap-small)}
+.ap-stem-link{color:var(--ap-soft);font-size:var(--ap-small);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ap-stem-link:hover{color:var(--color-fg)}
 .ap-note-e{display:inline-flex;align-self:center;line-height:0}
 .ap-note-d{color:var(--ap-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-note-s{color:var(--ap-soft)}
@@ -1260,11 +1261,12 @@ dash.draw('stem-gem', el => {
   el.replaceChildren();
   if (s.status !== 'ok') { el.textContent = s.status === 'error' ? '' : '—'; return; }
   const rows = (s.data || []).filter(r => r.datum && r.tekst);
-  if (!rows.length) { const t = document.createElement('small'); t.textContent = 'Gemiddelde stemming: nog geen notities'; el.append(t); return; }
+  if (!rows.length) { const t = document.createElement('a'); t.href = '#sec-notities'; t.className = 'ap-stem-link'; t.textContent = 'Gemiddelde stemming: nog geen notities'; t.addEventListener('click', ev => { ev.preventDefault(); const x = document.querySelector('#sec-notities'); if (x) x.scrollIntoView({behavior: 'smooth', block: 'start'}); }); el.append(t); return; }
   const score = {pos: 1, neu: 0, neg: -1}, gem = rows.reduce((a, r) => a + score[noteStem(r.stemming)], 0) / rows.length;
   const k = gem > 1 / 3 ? 'pos' : gem < -1 / 3 ? 'neg' : 'neu';
   const b = document.createElement('b'); b.textContent = 'Gemiddelde stemming: ' + NOTE_NAAM[k];
-  const sm = document.createElement('small'); sm.textContent = rows.length + (rows.length === 1 ? ' notitie' : ' notities');
+  const sm = document.createElement('a'); sm.href = '#sec-notities'; sm.className = 'ap-stem-link'; sm.textContent = rows.length + (rows.length === 1 ? ' notitie' : ' notities');
+  sm.addEventListener('click', ev => { ev.preventDefault(); const t = document.querySelector('#sec-notities'); if (t) t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
   el.append(noteFace(k), b, sm);
 });
 (function () {
