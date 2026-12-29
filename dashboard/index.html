@@ -93,15 +93,7 @@
 .ap th,.ap td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--ap-line);white-space:nowrap}
 .ap th:first-child,.ap td:first-child{text-align:left;padding-inline-start:0}
 .ap tbody tr:hover td{background:color-mix(in srgb,var(--color-fg) 4%,transparent)}
-.ap td.ap-best{font-weight:var(--cds-font-weight-medium)}
 .ap-pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--cds-gap-lg)}
-.ap-sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:2px}
-.ap-sort:hover{color:var(--color-fg)}
-.ap-sort:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
-.ap th[aria-sort] .ap-sort{color:var(--color-fg)}
-.ap th[aria-sort] .ap-sort::after{content:'';border:4px solid transparent}
-.ap th[aria-sort=ascending] .ap-sort::after{border-bottom-color:currentColor;margin-top:-4px}
-.ap th[aria-sort=descending] .ap-sort::after{border-top-color:currentColor;margin-top:4px}
 .ap-scroll{-webkit-overflow-scrolling:touch}
 @media (max-width:600px){
   .ap-hero{gap:var(--cds-gap-md);padding:var(--cds-gap-sm) 0 var(--cds-gap-lg)}
@@ -117,7 +109,6 @@
   .ap-cols,.ap-cols3{row-gap:calc(var(--cds-gap-xl) * 1.2)}
   .ap-take{font-size:var(--cds-font-size-body)}
   .ap th,.ap td{padding:10px 8px}
-  .ap-sort{min-height:32px}
   .ap-controls .dash-select{min-height:40px}
 }
 .ap .tick line{stroke:color-mix(in srgb,var(--color-fg) 14%,transparent)}
@@ -624,7 +615,6 @@ dash.calc('months', {title: 'Uren per maand per fiets', description: 'Beweegtijd
   const fiets = new Map(bikes.map(b => [b.id, b.fiets]));
   const naam = a => fiets.get(a.id) || (a.sport === 'WeightTraining' ? 'Kracht' : 'Overig');
   const total = {}; acts.forEach(a => { total[naam(a)] = (total[naam(a)] || 0) + a.seconden; });
-  const rank = k => k === 'Kracht' ? 1 : k === 'Overig' ? 2 : 0;
   const keys = ['Filante', 'Rave'].filter(k => total[k] > 0);
   const m = new Map(), t = new Date();
   for (let y = 2025, mo = 0; y < t.getFullYear() || (y === t.getFullYear() && mo <= t.getMonth()); mo === 11 ? (y++, mo = 0) : mo++) {
@@ -1171,7 +1161,7 @@ herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemidd
 
 (function () {
   const form = document.querySelector('#hs-form'); if (!form) return;
-  const q = id => document.querySelector(id), msg = k => ['#hs-ok', '#hs-leeg', '#hs-tijd', '#hs-fout'].forEach(i => { const p = q(i); if (p) p.hidden = i !== k; });
+  const q = id => document.querySelector(id), msg = k => ['#hs-ok', '#hs-leeg', '#hs-fout'].forEach(i => { const p = q(i); if (p) p.hidden = i !== k; });
   const dag = q('#hs-datum'); if (dag && !dag.value) { const t = new Date(); dag.value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
   const val = el => { const v = el && el.value.trim() !== '' ? Number(el.value.replace(',', '.')) : null; return v != null && isFinite(v) ? v : null; };
   let prefilled = false;
@@ -1190,8 +1180,7 @@ herstelChart('hs-vo2', 'vo2max', 'VO2max van Garmin', ' ml/kg/min', num, {gemidd
     const datum = dag.value, vo2 = val(q('#hs-vo2'));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || vo2 == null) { msg('#hs-leeg'); return; }
     if (vo2 < 10 || vo2 > 100) { msg('#hs-leeg'); return; }
-    const old = (dash.data('herstel').data || []).find(r => r.datum === datum) || {};
-    const row = {datum, hrv: old.hrv ?? null, slaapuren: old.slaapuren ?? null, slaapscore: old.slaapscore ?? null, vo2max: vo2};
+    const row = {datum, vo2max: vo2};
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
       await db.doc('data/users/' + await user.id() + '/herstel/dagen/' + datum).set(row);
