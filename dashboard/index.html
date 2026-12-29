@@ -1034,7 +1034,7 @@ function body(el, id, keys, cols, sortFn) {
   const s = dash.data(id);
   el.replaceChildren();
   if (s.status !== 'ok') { const td = el.insertRow().insertCell(); td.colSpan = cols; td.textContent = s.status === 'error' ? 'Kon niet laden' : '—'; return; }
-  (sortFn ? [...s.data].sort(sortFn) : s.data).forEach(r => { const tr = el.insertRow(); tr.dataset.key = r[keys[0]]; if (r.sport === 'GravelRide') tr.classList.add('ap-gravel'); keys.slice(cols === keys.length ? 0 : 1).forEach(k => { tr.insertCell().textContent = r[k] == null ? '—' : String(r[k]); }); });
+  (sortFn ? [...s.data].sort(sortFn) : s.data).forEach(r => { const tr = el.insertRow(); tr.dataset.key = r[keys[0]]; if (r.sport === 'GravelRide') tr.classList.add('ap-gravel'); keys.slice(cols === keys.length ? 0 : 1).forEach(k => { tr.insertCell().textContent = r[k] == null ? '—' : k === 'datum' && /^\d{4}-\d{2}-\d{2}/.test(String(r[k])) ? String(r[k]).slice(0, 10).split('-').reverse().join('-') : String(r[k]); }); });
 }
 const PW_DUR = [['GreatestPower1min', '1 min'], ['GreatestPower5min', '5 min'], ['GreatestPower20min', '20 min'], ['GreatestPower1hr', '1 uur']], PW_YEARS = [2024, 2025, 2026];
 const pwColor = yr => dash.colors[PW_YEARS.indexOf(yr) % dash.colors.length];
